@@ -1,0 +1,75 @@
+{
+  "schema_version": 1,
+  "name": "Time Series",
+  "description": "Hourly measurements on a regular time grid.",
+  "rows": 1000,
+  "seed": 42,
+  "locale": "en_US",
+  "columns": [
+    {
+      "name": "hour",
+      "type": "Integer",
+      "rule": "Sequence",
+      "params": {
+        "start": 0,
+        "step": 1
+      },
+      "dependencies": [],
+      "null_ratio": 0.0,
+      "outlier_ratio": 0.0,
+      "unique": false,
+      "minimum": null,
+      "maximum": null,
+      "precision": 2,
+      "length": 12
+    },
+    {
+      "name": "timestamp",
+      "type": "Datetime",
+      "rule": "Formula",
+      "params": {
+        "expression": "add_seconds(\"2025-01-01T00:00:00\", hour * 3600)"
+      },
+      "dependencies": [
+        "hour"
+      ],
+      "null_ratio": 0.0,
+      "outlier_ratio": 0.0,
+      "unique": false,
+      "minimum": null,
+      "maximum": null,
+      "precision": 2,
+      "length": 12
+    },
+    {
+      "name": "reading",
+      "type": "Float",
+      "rule": "Normal",
+      "params": {
+        "mean": 22,
+        "sd": 1
+      },
+      "dependencies": [],
+      "null_ratio": 0.0,
+      "outlier_ratio": 0.0,
+      "unique": false,
+      "minimum": null,
+      "maximum": null,
+      "precision": 2,
+      "length": 12
+    }
+  ],
+  "duplicate_ratio": 0.0,
+  "shuffle": false,
+  "export": {
+    "format": "CSV",
+    "filename": "time_series",
+    "delimiter": ",",
+    "encoding": "utf-8",
+    "header": true,
+    "compression": "snappy",
+    "date_format": "%Y-%m-%d",
+    "datetime_format": "%Y-%m-%dT%H:%M:%S",
+    "null": ""
+  }
+}

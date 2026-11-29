@@ -1,0 +1,147 @@
+{
+  "schema_version": 1,
+  "name": "Employee",
+  "description": "Synthetic employee profiles for workforce analytics and HR system testing.",
+  "rows": 1000,
+  "seed": 42,
+  "locale": "en_US",
+  "columns": [
+    {
+      "name": "employee_id",
+      "type": "String",
+      "rule": "Prefix / Suffix",
+      "params": {
+        "prefix": "EMP-",
+        "suffix": "",
+        "width": 5
+      },
+      "dependencies": [],
+      "null_ratio": 0.0,
+      "outlier_ratio": 0.0,
+      "unique": false,
+      "minimum": null,
+      "maximum": null,
+      "precision": 2,
+      "length": 12
+    },
+    {
+      "name": "full_name",
+      "type": "Name",
+      "rule": "Faker Provider",
+      "params": {},
+      "dependencies": [],
+      "null_ratio": 0.0,
+      "outlier_ratio": 0.0,
+      "unique": false,
+      "minimum": null,
+      "maximum": null,
+      "precision": 2,
+      "length": 12
+    },
+    {
+      "name": "email",
+      "type": "Email",
+      "rule": "Faker Provider",
+      "params": {},
+      "dependencies": [],
+      "null_ratio": 0.0,
+      "outlier_ratio": 0.0,
+      "unique": false,
+      "minimum": null,
+      "maximum": null,
+      "precision": 2,
+      "length": 12
+    },
+    {
+      "name": "department",
+      "type": "Department",
+      "rule": "Faker Provider",
+      "params": {},
+      "dependencies": [],
+      "null_ratio": 0.0,
+      "outlier_ratio": 0.0,
+      "unique": false,
+      "minimum": null,
+      "maximum": null,
+      "precision": 2,
+      "length": 12
+    },
+    {
+      "name": "job_title",
+      "type": "Job Title",
+      "rule": "Faker Provider",
+      "params": {},
+      "dependencies": [],
+      "null_ratio": 0.0,
+      "outlier_ratio": 0.0,
+      "unique": false,
+      "minimum": null,
+      "maximum": null,
+      "precision": 2,
+      "length": 12
+    },
+    {
+      "name": "salary",
+      "type": "Float",
+      "rule": "Normal",
+      "params": {
+        "mean": 72000,
+        "sd": 12000
+      },
+      "dependencies": [],
+      "null_ratio": 0.0,
+      "outlier_ratio": 0.0,
+      "unique": false,
+      "minimum": null,
+      "maximum": null,
+      "precision": 2,
+      "length": 12
+    },
+    {
+      "name": "hire_date",
+      "type": "Date",
+      "rule": "Date Range",
+      "params": {
+        "start": "2024-01-01",
+        "end": "2025-12-31"
+      },
+      "dependencies": [],
+      "null_ratio": 0.0,
+      "outlier_ratio": 0.0,
+      "unique": false,
+      "minimum": null,
+      "maximum": null,
+      "precision": 2,
+      "length": 12
+    },
+    {
+      "name": "is_active",
+      "type": "Boolean",
+      "rule": "Bernoulli",
+      "params": {
+        "p": 0.93
+      },
+      "dependencies": [],
+      "null_ratio": 0.0,
+      "outlier_ratio": 0.0,
+      "unique": false,
+      "minimum": null,
+      "maximum": null,
+      "precision": 2,
+      "length": 12
+    }
+  ],
+  "duplicate_ratio": 0.0,
+  "shuffle": false,
+  "export": {
+    "format": "CSV",
+    "filename": "employee",
+    "delimiter": ",",
+    "encoding": "utf-8",
+    "header": true,
+    "compression": "snappy",
+    "date_format": "%Y-%m-%d",
+    "datetime_format": "%Y-%m-%dT%H:%M:%S",
+    "null": ""
+  }
+}

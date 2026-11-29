@@ -1,0 +1,30 @@
+{
+  "name": "datamock",
+  "version": "1.0.0",
+  "scripts": {
+    "test": "playwright test",
+    "build": "tsc --noEmit && vite build",
+    "dev": "vite"
+  },
+  "type": "module",
+  "dependencies": {
+    "@tanstack/react-table": "^8.21.3",
+    "@tanstack/react-virtual": "^3.14.29",
+    "echarts": "^6.1.0",
+    "lucide-react": "^1.84.0",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "zod": "^4.6.7"
+  },
+  "private": true,
+  "devDependencies": {
+    "vite": "^8.4.0",
+    "@vitejs/plugin-react": "^6.3.0",
+    "@playwright/test": "^1.65.1",
+    "@types/react": "^19.3.3",
+    "@types/react-dom": "^19.3.0",
+    "typescript": "^7.0.2",
+    "@tailwindcss/vite": "^4.3.5",
+    "tailwindcss": "^4.3.5"
+  }
+}

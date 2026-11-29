@@ -1,0 +1,29 @@
+name: verify
+on: [push, pull_request]
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "24"
+      - run: python scripts/harness.py bootstrap
+      - run: cd frontend && npx playwright install --with-deps chromium
+      - run: python scripts/harness.py check full
+      - run: python scripts/harness.py smoke
+      - run: python scripts/harness.py benchmark
+      - run: docker compose up -d --build --wait
+      - run: curl --fail http://localhost:8000/api/v1/health
+      - if: always()
+        run: docker compose down
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: verification
+          path: |
+            .artifacts/*.png
+            .artifacts/benchmark/*.json

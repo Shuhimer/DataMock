@@ -1,0 +1,111 @@
+import { test, expect } from "@playwright/test";
+test("template, schema edits, preview, export and import", async ({
+  page,
+}, info) => {
+  await page.goto("/");
+  await expect(page.getByText("Schema validated")).toBeVisible();
+  await page.screenshot({ path: "../.artifacts/designer.png", fullPage: true });
+  await page
+    .getByRole("button", { name: "Manufacturing", exact: true })
+    .click();
+  await page.getByRole("button", { name: /Process Measurement/ }).click();
+  await page.getByRole("button", { name: "Edit settings" }).click();
+  await page.getByLabel("Row count").fill("125");
+  await page.getByRole("button", { name: "Apply changes" }).click();
+  await expect(page.getByRole("dialog")).toHaveCount(0);
+  await page.getByRole("button", { name: "Add column" }).click();
+  await page.getByLabel("Column name").fill("test_field");
+  await page.getByLabel("Generator", { exact: true }).selectOption("Constant");
+  await page.getByLabel("value", { exact: true }).fill("sample");
+  await page.getByRole("button", { name: "Apply changes" }).click();
+  await expect(
+    page.getByRole("button", { name: "test_field", exact: true }),
+  ).toBeVisible();
+  await page.getByRole("button", { name: "Actions test_field" }).click();
+  await page.getByRole("button", { name: "Delete", exact: true }).click();
+  const saving = page.waitForEvent("download");
+  await page.getByRole("button", { name: "Save schema" }).click();
+  const f = info.outputPath("schema.json");
+  await (await saving).saveAs(f);
+  await page.locator("input[type=file]").setInputFiles(f);
+  await page.getByRole("button", { name: "Data Preview", exact: true }).click();
+  await expect(
+    page.getByRole("heading", { name: "Sample statistics" }),
+  ).toBeVisible();
+  await expect(page.locator(".sample tbody td").first()).toBeVisible();
+  await page.screenshot({ path: "../.artifacts/preview.png" });
+  await page
+    .getByRole("button", { name: "Generate & Export", exact: true })
+    .click();
+  await page.getByRole("button", { name: "Generate file" }).click();
+  const download = page.getByRole("link", { name: "Download file" });
+  await expect(download).toBeVisible();
+  const getting = page.waitForEvent("download");
+  await download.click();
+  expect((await getting).suggestedFilename()).toBe("process_measurement.csv");
+  await page.getByLabel("Language", { exact: true }).selectOption("ko");
+  await expect(
+    page.getByRole("heading", { name: "생성 및 내보내기" }),
+  ).toBeVisible();
+  await page.getByLabel("Theme", { exact: true }).selectOption("dark");
+  await expect(page.locator("html")).toHaveAttribute("data-theme", "dark");
+});
+test("new dataset, settings and cancellation", async ({ page }) => {
+  await page.goto("/");
+  await page.getByRole("button", { name: "New dataset" }).click();
+  await page.getByLabel("Dataset name").fill("Load test");
+  await page.getByLabel("Row count").fill("1000000");
+  await page.getByRole("button", { name: "Apply changes" }).click();
+  await page
+    .getByRole("button", { name: "Generate & Export", exact: true })
+    .click();
+  await page.getByRole("button", { name: "Generate file" }).click();
+  await page.getByRole("button", { name: "Cancel generation" }).click();
+  await expect(page.locator(".job b")).toContainText("Cancelled");
+});
+test("mobile navigation and layout", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto("/");
+  await expect(page.getByText("Schema validated")).toBeVisible();
+  expect(
+    await page.evaluate(() => document.documentElement.scrollWidth),
+  ).toBeLessThanOrEqual(390);
+  await page.screenshot({ path: "../.artifacts/mobile.png", fullPage: true });
+  await page.getByLabel("Open navigation").click();
+  await page.getByRole("button", { name: "Data Preview", exact: true }).click();
+  await expect(
+    page.getByRole("heading", { name: "Sample statistics" }),
+  ).toBeVisible();
+});
+test("keyboard column settings, preview filters and chart selection", async ({
+  page,
+}) => {
+  await page.goto("/");
+  await expect(page.getByText("Schema validated")).toBeVisible();
+  await page.getByRole("button", { name: "salary", exact: true }).focus();
+  await page.keyboard.press("Enter");
+  await expect(page.getByRole("dialog")).toBeVisible();
+  await page.keyboard.press("Escape");
+  await expect(page.getByRole("dialog")).toHaveCount(0);
+  await page.getByRole("button", { name: "Preview", exact: true }).click();
+  const filter = page.getByLabel("Filter employee_id", { exact: true });
+  await filter.fill("EMP-00007");
+  await expect(page.locator(".sample tbody td").first()).toHaveText(
+    "EMP-00007",
+  );
+  await filter.fill("nonexistent");
+  await expect(page.getByText("No matching rows")).toBeVisible();
+  await filter.fill("");
+  await page.getByRole("button", { name: "employee_id", exact: true }).click();
+  await page.getByLabel("Chart", { exact: true }).selectOption("Box plot");
+  await expect(
+    page.getByRole("img", { name: "Box plot · salary" }),
+  ).toBeVisible();
+  await page.getByLabel("Chart", { exact: true }).selectOption("Time series");
+  await page.getByLabel("Statistics column").selectOption("department");
+  await page.getByText("Category frequency", { exact: true }).click();
+  await expect(page.locator("details table tr").first()).toBeVisible();
+  await page.getByLabel("Language", { exact: true }).selectOption("ko");
+  await page.getByLabel("Theme", { exact: true }).selectOption("dark");
+  await page.screenshot({ path: "../.artifacts/dark-ko.png", fullPage: true });
+});

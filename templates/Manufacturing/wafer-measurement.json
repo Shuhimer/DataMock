@@ -1,0 +1,76 @@
+{
+  "schema_version": 1,
+  "name": "Wafer Measurement",
+  "description": "Wafer thickness and specification checks.",
+  "rows": 1000,
+  "seed": 42,
+  "locale": "en_US",
+  "columns": [
+    {
+      "name": "wafer_id",
+      "type": "String",
+      "rule": "Prefix / Suffix",
+      "params": {
+        "prefix": "WF-",
+        "suffix": "",
+        "width": 5
+      },
+      "dependencies": [],
+      "null_ratio": 0.0,
+      "outlier_ratio": 0.0,
+      "unique": false,
+      "minimum": null,
+      "maximum": null,
+      "precision": 2,
+      "length": 12
+    },
+    {
+      "name": "thickness",
+      "type": "Float",
+      "rule": "Normal",
+      "params": {
+        "mean": 710,
+        "sd": 3
+      },
+      "dependencies": [],
+      "null_ratio": 0.0,
+      "outlier_ratio": 0.0,
+      "unique": false,
+      "minimum": null,
+      "maximum": null,
+      "precision": 2,
+      "length": 12
+    },
+    {
+      "name": "in_spec",
+      "type": "Boolean",
+      "rule": "Formula",
+      "params": {
+        "expression": "abs(thickness - 710) < 6"
+      },
+      "dependencies": [
+        "thickness"
+      ],
+      "null_ratio": 0.0,
+      "outlier_ratio": 0.0,
+      "unique": false,
+      "minimum": null,
+      "maximum": null,
+      "precision": 2,
+      "length": 12
+    }
+  ],
+  "duplicate_ratio": 0.0,
+  "shuffle": false,
+  "export": {
+    "format": "CSV",
+    "filename": "wafer_measurement",
+    "delimiter": ",",
+    "encoding": "utf-8",
+    "header": true,
+    "compression": "snappy",
+    "date_format": "%Y-%m-%d",
+    "datetime_format": "%Y-%m-%dT%H:%M:%S",
+    "null": ""
+  }
+}

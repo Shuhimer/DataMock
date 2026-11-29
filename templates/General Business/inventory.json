@@ -1,0 +1,75 @@
+{
+  "schema_version": 1,
+  "name": "Inventory",
+  "description": "Warehouse stock and reorder signals.",
+  "rows": 1000,
+  "seed": 42,
+  "locale": "en_US",
+  "columns": [
+    {
+      "name": "item_id",
+      "type": "String",
+      "rule": "Prefix / Suffix",
+      "params": {
+        "prefix": "INV-",
+        "suffix": "",
+        "width": 5
+      },
+      "dependencies": [],
+      "null_ratio": 0.0,
+      "outlier_ratio": 0.0,
+      "unique": false,
+      "minimum": null,
+      "maximum": null,
+      "precision": 2,
+      "length": 12
+    },
+    {
+      "name": "stock",
+      "type": "Integer",
+      "rule": "Poisson",
+      "params": {
+        "rate": 40
+      },
+      "dependencies": [],
+      "null_ratio": 0.0,
+      "outlier_ratio": 0.0,
+      "unique": false,
+      "minimum": null,
+      "maximum": null,
+      "precision": 2,
+      "length": 12
+    },
+    {
+      "name": "reorder",
+      "type": "Boolean",
+      "rule": "Formula",
+      "params": {
+        "expression": "stock < 35"
+      },
+      "dependencies": [
+        "stock"
+      ],
+      "null_ratio": 0.0,
+      "outlier_ratio": 0.0,
+      "unique": false,
+      "minimum": null,
+      "maximum": null,
+      "precision": 2,
+      "length": 12
+    }
+  ],
+  "duplicate_ratio": 0.0,
+  "shuffle": false,
+  "export": {
+    "format": "CSV",
+    "filename": "inventory",
+    "delimiter": ",",
+    "encoding": "utf-8",
+    "header": true,
+    "compression": "snappy",
+    "date_format": "%Y-%m-%d",
+    "datetime_format": "%Y-%m-%dT%H:%M:%S",
+    "null": ""
+  }
+}

@@ -1,0 +1,13 @@
+services:
+  datamock:
+    build: .
+    ports:
+      - "127.0.0.1:${DATAMOCK_PORT:-8000}:8000"
+    environment:
+      DATAMOCK_MAX_ROWS: ${DATAMOCK_MAX_ROWS:-10000000}
+      DATAMOCK_CONCURRENCY: ${DATAMOCK_CONCURRENCY:-2}
+      DATAMOCK_TTL: ${DATAMOCK_TTL:-3600}
+    volumes:
+      - outputs:/opt/datamock/.artifacts
+volumes:
+  outputs:

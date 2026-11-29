@@ -1,0 +1,110 @@
+{
+  "schema_version": 1,
+  "name": "Sales Transaction",
+  "description": "Order quantities, prices and calculated totals.",
+  "rows": 1000,
+  "seed": 42,
+  "locale": "en_US",
+  "columns": [
+    {
+      "name": "order_id",
+      "type": "String",
+      "rule": "Prefix / Suffix",
+      "params": {
+        "prefix": "ORD-",
+        "suffix": "",
+        "width": 5
+      },
+      "dependencies": [],
+      "null_ratio": 0.0,
+      "outlier_ratio": 0.0,
+      "unique": false,
+      "minimum": null,
+      "maximum": null,
+      "precision": 2,
+      "length": 12
+    },
+    {
+      "name": "quantity",
+      "type": "Integer",
+      "rule": "Poisson",
+      "params": {
+        "rate": 5
+      },
+      "dependencies": [],
+      "null_ratio": 0.0,
+      "outlier_ratio": 0.0,
+      "unique": false,
+      "minimum": null,
+      "maximum": null,
+      "precision": 2,
+      "length": 12
+    },
+    {
+      "name": "unit_price",
+      "type": "Float",
+      "rule": "Normal",
+      "params": {
+        "mean": 50,
+        "sd": 4
+      },
+      "dependencies": [],
+      "null_ratio": 0.0,
+      "outlier_ratio": 0.0,
+      "unique": false,
+      "minimum": null,
+      "maximum": null,
+      "precision": 2,
+      "length": 12
+    },
+    {
+      "name": "total_price",
+      "type": "Decimal",
+      "rule": "Formula",
+      "params": {
+        "expression": "quantity * unit_price"
+      },
+      "dependencies": [
+        "quantity",
+        "unit_price"
+      ],
+      "null_ratio": 0.0,
+      "outlier_ratio": 0.0,
+      "unique": false,
+      "minimum": null,
+      "maximum": null,
+      "precision": 2,
+      "length": 12
+    },
+    {
+      "name": "timestamp",
+      "type": "Datetime",
+      "rule": "Datetime Range",
+      "params": {
+        "start": "2024-01-01T00:00:00",
+        "end": "2025-12-31T23:59:59"
+      },
+      "dependencies": [],
+      "null_ratio": 0.0,
+      "outlier_ratio": 0.0,
+      "unique": false,
+      "minimum": null,
+      "maximum": null,
+      "precision": 2,
+      "length": 12
+    }
+  ],
+  "duplicate_ratio": 0.0,
+  "shuffle": false,
+  "export": {
+    "format": "CSV",
+    "filename": "sales_transaction",
+    "delimiter": ",",
+    "encoding": "utf-8",
+    "header": true,
+    "compression": "snappy",
+    "date_format": "%Y-%m-%d",
+    "datetime_format": "%Y-%m-%dT%H:%M:%S",
+    "null": ""
+  }
+}

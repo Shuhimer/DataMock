@@ -1,0 +1,76 @@
+{
+  "schema_version": 1,
+  "name": "Regression Dataset",
+  "description": "Continuous target with additive noise.",
+  "rows": 1000,
+  "seed": 42,
+  "locale": "en_US",
+  "columns": [
+    {
+      "name": "feature",
+      "type": "Float",
+      "rule": "Normal",
+      "params": {
+        "mean": 0,
+        "sd": 1
+      },
+      "dependencies": [],
+      "null_ratio": 0.0,
+      "outlier_ratio": 0.0,
+      "unique": false,
+      "minimum": null,
+      "maximum": null,
+      "precision": 2,
+      "length": 12
+    },
+    {
+      "name": "noise",
+      "type": "Float",
+      "rule": "Normal",
+      "params": {
+        "mean": 0,
+        "sd": 0.2
+      },
+      "dependencies": [],
+      "null_ratio": 0.0,
+      "outlier_ratio": 0.0,
+      "unique": false,
+      "minimum": null,
+      "maximum": null,
+      "precision": 2,
+      "length": 12
+    },
+    {
+      "name": "target",
+      "type": "Float",
+      "rule": "Formula",
+      "params": {
+        "expression": "feature * 3 + noise"
+      },
+      "dependencies": [
+        "feature",
+        "noise"
+      ],
+      "null_ratio": 0.0,
+      "outlier_ratio": 0.0,
+      "unique": false,
+      "minimum": null,
+      "maximum": null,
+      "precision": 2,
+      "length": 12
+    }
+  ],
+  "duplicate_ratio": 0.0,
+  "shuffle": false,
+  "export": {
+    "format": "CSV",
+    "filename": "regression_dataset",
+    "delimiter": ",",
+    "encoding": "utf-8",
+    "header": true,
+    "compression": "snappy",
+    "date_format": "%Y-%m-%d",
+    "datetime_format": "%Y-%m-%dT%H:%M:%S",
+    "null": ""
+  }
+}

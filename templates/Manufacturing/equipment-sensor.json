@@ -1,0 +1,94 @@
+{
+  "schema_version": 1,
+  "name": "Equipment Sensor",
+  "description": "Equipment temperatures and threshold alerts.",
+  "rows": 1000,
+  "seed": 42,
+  "locale": "en_US",
+  "columns": [
+    {
+      "name": "equipment_id",
+      "type": "Category",
+      "rule": "Enumeration",
+      "params": {
+        "values": [
+          "EQ-01",
+          "EQ-02"
+        ]
+      },
+      "dependencies": [],
+      "null_ratio": 0.0,
+      "outlier_ratio": 0.0,
+      "unique": false,
+      "minimum": null,
+      "maximum": null,
+      "precision": 2,
+      "length": 12
+    },
+    {
+      "name": "timestamp",
+      "type": "Datetime",
+      "rule": "Datetime Range",
+      "params": {
+        "start": "2024-01-01T00:00:00",
+        "end": "2025-12-31T23:59:59"
+      },
+      "dependencies": [],
+      "null_ratio": 0.0,
+      "outlier_ratio": 0.0,
+      "unique": false,
+      "minimum": null,
+      "maximum": null,
+      "precision": 2,
+      "length": 12
+    },
+    {
+      "name": "temperature",
+      "type": "Float",
+      "rule": "Normal",
+      "params": {
+        "mean": 73,
+        "sd": 4
+      },
+      "dependencies": [],
+      "null_ratio": 0.0,
+      "outlier_ratio": 0.0,
+      "unique": false,
+      "minimum": null,
+      "maximum": null,
+      "precision": 2,
+      "length": 12
+    },
+    {
+      "name": "alert",
+      "type": "Boolean",
+      "rule": "Formula",
+      "params": {
+        "expression": "temperature > 78"
+      },
+      "dependencies": [
+        "temperature"
+      ],
+      "null_ratio": 0.0,
+      "outlier_ratio": 0.0,
+      "unique": false,
+      "minimum": null,
+      "maximum": null,
+      "precision": 2,
+      "length": 12
+    }
+  ],
+  "duplicate_ratio": 0.0,
+  "shuffle": false,
+  "export": {
+    "format": "CSV",
+    "filename": "equipment_sensor",
+    "delimiter": ",",
+    "encoding": "utf-8",
+    "header": true,
+    "compression": "snappy",
+    "date_format": "%Y-%m-%d",
+    "datetime_format": "%Y-%m-%dT%H:%M:%S",
+    "null": ""
+  }
+}
