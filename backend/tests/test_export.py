@@ -143,3 +143,50 @@ def test_expired_job_file_is_removed():
         jobs.cleanup()
         assert not path.exists()
         assert client.get("/api/v1/jobs/" + key).status_code == 404
+
+
+@pytest.mark.parametrize("header", [True, False])
+def test_xlsx_preserves_blank_rows_and_columns(tmp_path, header):
+    schema = Dataset(
+        name="empty",
+        rows=3,
+        columns=[
+            dict(name=name, type="Integer", rule="Sequence", null_ratio=1)
+            for name in ("first", "last")
+        ],
+        export={"format": "Excel XLSX", "header": header},
+    )
+    path = tmp_path / "blank.xlsx"
+    write_file(schema, path)
+    workbook = load_workbook(path, read_only=True)
+    try:
+        expected = [("first", "last")] if header else []
+        assert list(workbook.active.values) == expected + [(None, None)] * 3
+    finally:
+        workbook.close()
+
+
+def test_xlsx_cell_text_limit(tmp_path):
+    schema = Dataset(
+        name="notes",
+        rows=1,
+        columns=[
+            dict(
+                name="note",
+                type="String",
+                rule="Constant",
+                params={"value": "가" * 32767},
+            )
+        ],
+        export={"format": "Excel XLSX"},
+    )
+    path = tmp_path / "notes.xlsx"
+    write_file(schema, path)
+    workbook = load_workbook(path, read_only=True)
+    try:
+        assert workbook.active["A2"].value == "가" * 32767
+    finally:
+        workbook.close()
+    schema.columns[0].params["value"] += "나"
+    with pytest.raises(ValueError, match="row 2, column note.*CSV or Parquet"):
+        write_file(schema, path)

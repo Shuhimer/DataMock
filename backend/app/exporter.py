@@ -81,6 +81,8 @@ def write_file(
                 )
             )
             sheet = book.add_worksheet()
+            # XlsxWriter retains blank cells when they have an explicit format.
+            cell_format = book.add_format()
             if opt.header:
                 sheet.write_row(0, 0, names)
         else:
@@ -149,7 +151,22 @@ def write_file(
                     else:
                         cells = [opt.null if v is None else v for v in row]
                         if fmt == "Excel XLSX":
-                            sheet.write_row(done + i + int(opt.header), 0, cells)
+                            excel_row = done + i + int(opt.header)
+                            result = sheet.write_row(excel_row, 0, cells, cell_format)
+                            if result == -2:
+                                column = next(
+                                    name
+                                    for name, cell in zip(names, cells)
+                                    if isinstance(cell, str) and len(cell) > 32767
+                                )
+                                raise ValueError(
+                                    f"Excel row {excel_row + 1}, column {column}: text exceeds "
+                                    "the 32,767-character cell limit. Use CSV or Parquet."
+                                )
+                            if result != 0:
+                                raise ValueError(
+                                    f"Unable to write Excel row {excel_row + 1}"
+                                )
                         else:
                             writer.writerow(map(safe_cell, cells))
             done += n
