@@ -1,8 +1,14 @@
-# 변경 기록
+# Changelog
+
+## Unreleased
+
+- Provide English, Korean, and Japanese interfaces, offline user guides, and data locales.
+- Select the initial UI language from browser preferences and remember explicit overrides.
+- Preserve blank XLSX rows and columns and report cells that exceed the Excel text limit.
 
 ## 1.0.0
 
-- 버전 1 스키마와 독립 시드 기반 합성 데이터 엔진
-- 세 종류의 템플릿 라이브러리, 한·영 편집 화면, 샘플 통계 및 차트
-- 여섯 가지 파일 형식, 단일 프로세스 작업 관리, 스트리밍 출력
-- Docker Compose 배포, 개발 하네스, pytest·Playwright 검증 및 벤치마크
+- Version 1 schemas and a synthetic data engine with independent random streams
+- Three template libraries, English and Korean editing, sample statistics, and charts
+- Six file formats, single-process job management, and streaming writers
+- Docker Compose deployment, development harness, pytest and Playwright suites, and benchmarks

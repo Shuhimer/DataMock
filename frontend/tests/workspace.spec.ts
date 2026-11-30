@@ -47,7 +47,7 @@ test("template, schema edits, preview, export and import", async ({
   await expect(
     page.getByRole("heading", { name: "생성 및 내보내기" }),
   ).toBeVisible();
-  await page.getByLabel("Theme", { exact: true }).selectOption("dark");
+  await page.getByLabel("테마", { exact: true }).selectOption("dark");
   await expect(page.locator("html")).toHaveAttribute("data-theme", "dark");
 });
 test("new dataset, settings and cancellation", async ({ page }) => {
@@ -106,6 +106,39 @@ test("keyboard column settings, preview filters and chart selection", async ({
   await page.getByText("Category frequency", { exact: true }).click();
   await expect(page.locator("details table tr").first()).toBeVisible();
   await page.getByLabel("Language", { exact: true }).selectOption("ko");
-  await page.getByLabel("Theme", { exact: true }).selectOption("dark");
+  await page.getByLabel("테마", { exact: true }).selectOption("dark");
   await page.screenshot({ path: "../.artifacts/dark-ko.png", fullPage: true });
 });
+
+for (const [locale, lang, guide, section] of [
+  ["en-US", "en", "User guide", "Export files"],
+  ["ko-KR", "ko", "사용 가이드", "파일 출력"],
+  ["ja-JP", "ja", "ユーザーガイド", "ファイル出力"],
+  ["fr-FR", "en", "User guide", "Export files"],
+]) {
+  test.describe(locale, () => {
+    test.use({ locale });
+    test("opens the localized offline guide and remembers an override", async ({
+      page,
+    }) => {
+      await page.goto("/");
+      await expect(page.locator("html")).toHaveAttribute("lang", lang);
+      await page.getByRole("button", { name: guide, exact: true }).click();
+      await expect(page.getByRole("heading", { name: section })).toBeVisible();
+      await page.keyboard.press("Escape");
+      const language = page.locator(".topbar select").first();
+      await language.selectOption(lang === "ja" ? "ko" : "ja");
+      await page.reload();
+      await expect(page.locator("html")).toHaveAttribute(
+        "lang",
+        lang === "ja" ? "ko" : "ja",
+      );
+      await expect(
+        page.getByRole("button", {
+          name: lang === "ja" ? "사용 가이드" : "ユーザーガイド",
+          exact: true,
+        }),
+      ).toBeVisible();
+    });
+  });
+}

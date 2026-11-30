@@ -966,3 +966,18 @@ progress {
     display: none;
   }
 }
+
+.guide {
+  padding: 18px 22px;
+  line-height: 1.6;
+}
+.guide h2 {
+  font-size: 1.15rem;
+  font-weight: 650;
+  margin: 1.1em 0 .4em;
+}
+.guide h2:first-child { margin-top: 0; }
+.guide p, .guide ul, .guide table { margin-bottom: .9em; }
+.guide ul { list-style: disc; padding-inline-start: 1.4em; }
+.guide li { margin-bottom: .3em; }
+.guide td, .guide th { padding: .4em; border: 1px solid var(--line); overflow-wrap: anywhere; }

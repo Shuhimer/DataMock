@@ -19,7 +19,7 @@ export const dataset = z.object({
   description: z.string().default(""),
   rows: z.number().int().positive(),
   seed: z.number().int(),
-  locale: z.enum(["en_US", "ko_KR"]),
+  locale: z.enum(["en_US", "ko_KR", "ja_JP"]),
   columns: z.array(column).min(1),
   duplicate_ratio: z.number().default(0),
   shuffle: z.boolean().default(false),
@@ -37,7 +37,7 @@ export const dataset = z.object({
 });
 export type DS = z.infer<typeof dataset>;
 export type Col = z.infer<typeof column>;
-export type Translate = (en: string, ko: string) => string;
+export type Translate = (key: string) => string;
 export type Preview = {
   rows: Record<string, any>[];
   outliers: string[][];

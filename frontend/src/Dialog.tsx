@@ -2,10 +2,12 @@ import { useEffect, useRef, type ReactNode } from "react";
 import { X } from "lucide-react";
 export function Dialog({
   title,
+  closeLabel,
   close,
   children,
 }: {
   title: string;
+  closeLabel: string;
   close: () => void;
   children: ReactNode;
 }) {
@@ -25,7 +27,7 @@ export function Dialog({
     >
       <div className="modalHead">
         <h2>{title}</h2>
-        <button className="icon" aria-label="Close" onClick={close}>
+        <button className="icon" aria-label={closeLabel} onClick={close}>
           <X size={18} />
         </button>
       </div>

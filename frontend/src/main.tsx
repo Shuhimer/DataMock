@@ -56,7 +56,8 @@ import { Editor } from "./Editors";
 import { Dialog } from "./Dialog";
 import { Signal } from "./Signal";
 import { lazy, Suspense } from "react";
-import { term } from "./i18n";
+import { initialLanguage, languages, translate, type Language } from "./i18n";
+const UserGuide = lazy(() => import("./UserGuide"));
 const PreviewView = lazy(() =>
   import("./Preview").then((m) => ({ default: m.PreviewView })),
 );
@@ -65,25 +66,6 @@ import "./style.css";
 type Template = { group: string; schema: DS };
 const groups = ["General Business", "Data Analysis", "Manufacturing"];
 const groupIcons = [BriefcaseBusiness, BarChart3, Factory];
-const groupKo = ["일반 비즈니스", "데이터 분석", "제조"];
-const templateKo: Record<string, string> = {
-  Employee: "직원",
-  Customer: "고객",
-  Product: "제품",
-  "Sales Transaction": "판매 거래",
-  Inventory: "재고",
-  "Regression Dataset": "회귀 데이터셋",
-  "Classification Dataset": "분류 데이터셋",
-  "Time Series": "시계열",
-  "Correlated Variables": "상관 변수",
-  "Data Quality Test Dataset": "데이터 품질 테스트",
-  "Manufacturing Lot": "생산 로트",
-  "Equipment Sensor": "설비 센서",
-  "Process Measurement": "공정 측정",
-  "Material Batch": "자재 배치",
-  "Wafer Measurement": "웨이퍼 측정",
-  "Quality Inspection": "품질 검사",
-};
 function App() {
   const [ds, store] = useState<DS | null>(null),
     [catalog, metadata] = useState<Catalog>({ types: {}, rules: {} }),
@@ -92,7 +74,7 @@ function App() {
     [dialog, modal] = useState(""),
     [idx, index] = useState<number | null>(null),
     [err, error] = useState(""),
-    [lang, language] = useState(localStorage.getItem("lang") || "en"),
+    [lang, language] = useState(initialLanguage),
     [theme, appearance] = useState(localStorage.getItem("theme") || "system"),
     [mobile, drawer] = useState(false),
     [group, filter] = useState(""),
@@ -105,7 +87,7 @@ function App() {
     [editBase, base] = useState<DS | null>(null);
   const file = useRef<HTMLInputElement>(null),
     drag = useRef<number | null>(null);
-  const t: Translate = (en, ko) => (lang === "ko" ? ko : en);
+  const t: Translate = (key) => translate(lang, key);
   function change(next: DS) {
     store(next);
     localStorage.setItem("datamock", JSON.stringify(next));
@@ -137,7 +119,6 @@ function App() {
       .catch((e) => error(String(e)));
   }, []);
   useEffect(() => {
-    localStorage.setItem("lang", lang);
     document.documentElement.lang = lang;
   }, [lang]);
   useEffect(() => {
@@ -166,9 +147,9 @@ function App() {
     return () => window.removeEventListener("click", close);
   }, [rowMenu]);
   const names = [
-    t("Schema Designer", "스키마 디자이너"),
-    t("Data Preview", "데이터 미리보기"),
-    t("Generate & Export", "생성 및 내보내기"),
+    t("Schema Designer"),
+    t("Data Preview"),
+    t("Generate & Export"),
   ];
   const navIcons = [ListTree, Table2, Download];
   function libraryOpen(g = "") {
@@ -216,7 +197,7 @@ function App() {
         <button
           className="scrim"
           onClick={() => drawer(false)}
-          aria-label="Close navigation"
+          aria-label={t("Close navigation")}
         />
       )}
       <aside className={mobile ? "open" : ""}>
@@ -229,7 +210,7 @@ function App() {
           </div>
         </div>
         <div className="sideBody">
-          <div className="navLabel">{t("WORKSPACE", "워크스페이스")}</div>
+          <div className="navLabel">{t("WORKSPACE")}</div>
           <nav>
             {names.map((v, i) => {
               const Icon = navIcons[i];
@@ -250,31 +231,29 @@ function App() {
             })}
           </nav>
           <div className="sideRule" />
-          <div className="navLabel">
-            {t("TEMPLATE LIBRARY", "템플릿 라이브러리")}
-          </div>
+          <div className="navLabel">{t("TEMPLATE LIBRARY")}</div>
           <nav>
             {groups.map((g, i) => {
               const Icon = groupIcons[i];
               return (
                 <button key={g} onClick={() => libraryOpen(g)}>
                   <Icon size={17} />
-                  {t(g, groupKo[i])}
+                  {t(g)}
                   <ChevronRight size={13} className="end" />
                 </button>
               );
             })}
           </nav>
           <div className="sideRule" />
-          <div className="navLabel">{t("SCHEMA FILES", "스키마 파일")}</div>
+          <div className="navLabel">{t("SCHEMA FILES")}</div>
           <nav>
             <button onClick={() => file.current?.click()}>
               <FileUp size={17} />
-              {t("Import schema", "스키마 가져오기")}
+              {t("Import schema")}
             </button>
             <button disabled={!ds} onClick={() => ds && save(ds)}>
               <FileJson size={17} />
-              {t("Save schema", "스키마 저장")}
+              {t("Save schema")}
             </button>
           </nav>
         </div>
@@ -283,10 +262,10 @@ function App() {
             <SquareTerminal size={17} />
           </span>
           <div>
-            <strong>{t("Local engine", "로컬 엔진")}</strong>
+            <strong>{t("Local engine")}</strong>
             <small>
               <i />
-              {ds ? t("Online", "연결됨") : t("Connecting", "연결 중")}
+              {ds ? t("Online") : t("Connecting")}
             </small>
           </div>
           <code>v1.0</code>
@@ -298,12 +277,12 @@ function App() {
             <button
               className="mobileBtn icon"
               onClick={() => drawer(true)}
-              aria-label="Open navigation"
+              aria-label={t("Open navigation")}
             >
               <Menu size={20} />
             </button>
             <PanelLeft size={15} />
-            <span>{t("Workspace", "워크스페이스")}</span>
+            <span>{t("Workspace")}</span>
             <ChevronRight size={12} />
             <b>{names[screen]}</b>
           </div>
@@ -311,25 +290,32 @@ function App() {
             <label className="compact">
               <Globe2 size={15} />
               <select
-                aria-label="Language"
+                aria-label={t("Language")}
                 value={lang}
-                onChange={(e) => language(e.target.value)}
+                onChange={(e) => {
+                  const choice = e.target.value as Language;
+                  localStorage.setItem("lang", choice);
+                  language(choice);
+                }}
               >
-                <option value="en">EN</option>
-                <option value="ko">한국어</option>
+                {Object.entries(languages).map(([code, name]) => (
+                  <option key={code} value={code}>
+                    {name}
+                  </option>
+                ))}
               </select>
             </label>
             <span className="verticalRule" />
             <label className="compact">
               <ITheme size={16} />
               <select
-                aria-label="Theme"
+                aria-label={t("Theme")}
                 value={theme}
                 onChange={(e) => appearance(e.target.value)}
               >
-                <option value="system">{t("System", "시스템")}</option>
-                <option value="light">{t("Light", "라이트")}</option>
-                <option value="dark">{t("Dark", "다크")}</option>
+                <option value="system">{t("System")}</option>
+                <option value="light">{t("Light")}</option>
+                <option value="dark">{t("Dark")}</option>
               </select>
             </label>
           </div>
@@ -339,7 +325,7 @@ function App() {
             <div>
               <div className="eyebrow">
                 <span className="shortLine" />
-                {t("DATA WORKSPACE", "데이터 워크스페이스")}
+                {t("DATA WORKSPACE")}
               </div>
               <h1>{names[screen]}</h1>
               <p>
@@ -347,15 +333,12 @@ function App() {
                   [
                     t(
                       "Define your columns, configure generators, and shape your dataset.",
-                      "컬럼과 생성 규칙을 설정해 원하는 데이터셋을 구성하세요.",
                     ),
                     t(
                       "Inspect sample records and explore column distributions.",
-                      "샘플 레코드와 컬럼별 분포를 확인하세요.",
                     ),
                     t(
                       "Generate your dataset and download it in your preferred format.",
-                      "데이터셋을 생성하고 원하는 형식으로 다운로드하세요.",
                     ),
                   ][screen]
                 }
@@ -381,17 +364,14 @@ function App() {
                 }}
               >
                 <Plus size={16} />
-                {t("New dataset", "새 데이터셋")}
+                {t("New dataset")}
               </button>
             )}
           </div>
           {err && <div role="alert">{err}</div>}
           {!ds ? (
             <section className="panel pad">
-              {t(
-                "Connecting to the generation engine…",
-                "생성 엔진에 연결하는 중…",
-              )}
+              {t("Connecting to the generation engine…")}
             </section>
           ) : (
             <>
@@ -400,25 +380,23 @@ function App() {
                 <div className="heroContent">
                   <div className="eyebrow">
                     <span className="liveDot" />
-                    {t("ACTIVE DATASET", "활성 데이터셋")}
+                    {t("ACTIVE DATASET")}
                   </div>
                   <h2>{ds.name}</h2>
                   <div className="heroMeta">
                     <span>
                       <Database />
-                      {origin === "Custom"
-                        ? t("Custom schema", "사용자 스키마")
-                        : t(origin, groupKo[groups.indexOf(origin)])}
+                      {origin === "Custom" ? t("Custom schema") : t(origin)}
                     </span>
                     <i />{" "}
                     <span>
                       <Columns3 />
-                      {ds.columns.length} {t("columns", "컬럼")}
+                      {ds.columns.length} {t("columns")}
                     </span>
                   </div>
                 </div>
                 <div className="heroTag">
-                  <Activity size={12} /> {t("SYNTHETIC", "합성 데이터")}
+                  <Activity size={12} /> {t("SYNTHETIC")}
                 </div>
               </section>
               {screen === 0 ? (
@@ -427,31 +405,25 @@ function App() {
                     <header>
                       <h2>
                         <SlidersHorizontal />
-                        {t("Dataset configuration", "데이터셋 구성")}
+                        {t("Dataset configuration")}
                       </h2>
                       <button className="textBtn" onClick={() => edit(null)}>
                         <Settings2 size={14} />
-                        {t("Edit settings", "설정 편집")}
+                        {t("Edit settings")}
                       </button>
                     </header>
                     <div className="configGrid">
                       {[
-                        [
-                          Table2,
-                          t("Row count", "행 수"),
-                          ds.rows.toLocaleString(),
-                        ],
-                        [
-                          Shuffle,
-                          t("Random seed", "난수 시드"),
-                          String(ds.seed),
-                        ],
+                        [Table2, t("Row count"), ds.rows.toLocaleString()],
+                        [Shuffle, t("Random seed"), String(ds.seed)],
                         [
                           Globe2,
-                          t("Data locale", "데이터 로캘"),
+                          t("Data locale"),
                           ds.locale === "en_US"
-                            ? t("English (US)", "영어 (미국)")
-                            : t("Korean (KR)", "한국어 (한국)"),
+                            ? t("English (US)")
+                            : ds.locale === "ko_KR"
+                              ? t("Korean (KR)")
+                              : t("Japanese (JP)"),
                         ],
                       ].map(([Icon, label, value]: any) => (
                         <button
@@ -472,17 +444,17 @@ function App() {
                     <header>
                       <h2>
                         <Columns3 />
-                        {t("Column schema", "컬럼 스키마")}
+                        {t("Column schema")}
                         <em>{ds.columns.length}</em>
                       </h2>
                       <div className="toolbar">
                         <button onClick={() => page(1)}>
                           <Eye size={15} />
-                          {t("Preview", "미리보기")}
+                          {t("Preview")}
                         </button>
                         <button className="primary" onClick={add}>
                           <Plus size={15} />
-                          {t("Add column", "컬럼 추가")}
+                          {t("Add column")}
                         </button>
                       </div>
                     </header>
@@ -491,10 +463,10 @@ function App() {
                         <thead>
                           <tr>
                             <th>#</th>
-                            <th>{t("Column name", "컬럼 이름")}</th>
-                            <th>{t("Data type", "데이터 타입")}</th>
-                            <th>{t("Generator", "생성 규칙")}</th>
-                            <th aria-label="Actions" />
+                            <th>{t("Column name")}</th>
+                            <th>{t("Data type")}</th>
+                            <th>{t("Generator")}</th>
+                            <th aria-label={t("Actions")} />
                           </tr>
                         </thead>
                         <tbody>
@@ -566,25 +538,25 @@ function App() {
                                     }
                                   >
                                     <Ic size={12} />
-                                    {term(c.type, t)}
+                                    {t(c.type)}
                                   </span>
                                 </td>
                                 <td>
                                   <span className="generator">
-                                    <span /> {term(c.rule, t)}
+                                    <span /> {t(c.rule)}
                                   </span>
                                 </td>
                                 <td>
                                   <button
                                     className="icon"
-                                    aria-label={"Edit " + c.name}
+                                    aria-label={t("Edit") + " " + c.name}
                                     onClick={() => edit(i)}
                                   >
                                     <SlidersHorizontal size={14} />
                                   </button>
                                   <button
                                     className="icon"
-                                    aria-label={"Actions " + c.name}
+                                    aria-label={t("Actions") + " " + c.name}
                                     onClick={(e) => {
                                       e.stopPropagation();
                                       menu(rowMenu === i ? null : i);
@@ -597,7 +569,7 @@ function App() {
                                       {[
                                         [
                                           Copy,
-                                          t("Duplicate", "복제"),
+                                          t("Duplicate"),
                                           () => {
                                             const a = [...ds.columns];
                                             a.splice(i + 1, 0, {
@@ -612,17 +584,17 @@ function App() {
                                         ],
                                         [
                                           ArrowUp,
-                                          t("Move up", "위로"),
+                                          t("Move up"),
                                           () => move(i, i - 1),
                                         ],
                                         [
                                           ArrowDown,
-                                          t("Move down", "아래로"),
+                                          t("Move down"),
                                           () => move(i, i + 1),
                                         ],
                                         [
                                           Trash2,
-                                          t("Delete", "삭제"),
+                                          t("Delete"),
                                           () => {
                                             if (ds.columns.length > 1)
                                               mutate(
@@ -656,20 +628,14 @@ function App() {
                     </div>
                     <div className="panelFoot">
                       <span className="statusDot" />
-                      {valid
-                        ? t("Schema validated", "스키마 검증 완료")
-                        : t("Checking schema", "스키마 확인 중")}
+                      {valid ? t("Schema validated") : t("Checking schema")}
                       <span className="end">JSON · v{ds.schema_version}</span>
                     </div>
                   </section>
                 </>
               ) : screen === 1 ? (
                 <Suspense
-                  fallback={
-                    <p role="status">
-                      {t("Loading preview…", "미리보기 로딩 중…")}
-                    </p>
-                  }
+                  fallback={<p role="status">{t("Loading preview…")}</p>}
                 >
                   <PreviewView ds={ds} t={t} />
                 </Suspense>
@@ -677,10 +643,12 @@ function App() {
                 <ExportView ds={ds} set={change} t={t} />
               )}
               <div className="disclosure">
+                <button className="textBtn" onClick={() => modal("guide")}>
+                  {t("User guide")}
+                </button>
                 <Braces size={14} />
                 {t(
                   "Synthetic test data only. Generated identities may coincide with real people.",
-                  "테스트용 합성 데이터입니다. 생성된 값이 실제 개인정보와 우연히 일치할 수 있습니다.",
                 )}
               </div>
             </>
@@ -713,29 +681,41 @@ function App() {
           t={t}
         />
       )}
+      {dialog === "guide" && (
+        <Dialog
+          title={t("User guide")}
+          closeLabel={t("Close")}
+          close={() => modal("")}
+        >
+          <Suspense fallback={<p>{t("Loading…")}</p>}>
+            <UserGuide lang={lang} />
+          </Suspense>
+        </Dialog>
+      )}
       {dialog === "library" && (
         <Dialog
-          title={t("Template library", "템플릿 라이브러리")}
+          closeLabel={t("Close")}
+          title={t("Template library")}
           close={() => modal("")}
         >
           <div className="pad">
             <div className="toolbar">
               <select
-                aria-label="Category"
+                aria-label={t("Category")}
                 value={group}
                 onChange={(e) => filter(e.target.value)}
               >
-                <option value="">{t("All categories", "전체 분류")}</option>
+                <option value="">{t("All categories")}</option>
                 {groups.map((g, i) => (
                   <option key={g} value={g}>
-                    {t(g, groupKo[i])}
+                    {t(g)}
                   </option>
                 ))}
               </select>
               <label className="search">
                 <Search size={15} />
                 <input
-                  placeholder={t("Search templates…", "템플릿 검색…")}
+                  placeholder={t("Search templates…")}
                   value={search}
                   onChange={(e) => query(e.target.value)}
                 />
@@ -746,7 +726,7 @@ function App() {
                 .filter(
                   (v) =>
                     (!group || v.group === group) &&
-                    (v.schema.name + templateKo[v.schema.name])
+                    (v.schema.name + t(v.schema.name))
                       .toLowerCase()
                       .includes(search.toLowerCase()),
                 )
@@ -756,10 +736,9 @@ function App() {
                       <Database size={17} />
                     </span>
                     <span>
-                      <b>{t(v.schema.name, templateKo[v.schema.name])}</b>
+                      <b>{t(v.schema.name)}</b>
                       <small>
-                        {v.schema.columns.length} {t("columns", "컬럼")} ·{" "}
-                        {t(v.group, groupKo[groups.indexOf(v.group)])}
+                        {v.schema.columns.length} {t("columns")} · {t(v.group)}
                       </small>
                     </span>
                     <ArrowRight size={16} className="end" />
@@ -769,12 +748,10 @@ function App() {
             {!library.some(
               (v) =>
                 (!group || v.group === group) &&
-                (v.schema.name + templateKo[v.schema.name])
+                (v.schema.name + t(v.schema.name))
                   .toLowerCase()
                   .includes(search.toLowerCase()),
-            ) && (
-              <p>{t("No matching templates", "일치하는 템플릿이 없습니다.")}</p>
-            )}
+            ) && <p>{t("No matching templates")}</p>}
           </div>
         </Dialog>
       )}

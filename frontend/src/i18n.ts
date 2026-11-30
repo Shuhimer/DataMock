@@ -1,96 +1,30 @@
-const ko: Record<string, string> = {
-  String: "문자열",
-  Integer: "정수",
-  Float: "실수",
-  Decimal: "고정 소수점",
-  Boolean: "불리언",
-  Date: "날짜",
-  Time: "시간",
-  Datetime: "날짜 및 시간",
-  UUID: "UUID",
-  Category: "범주",
-  Name: "이름",
-  Email: "이메일",
-  "Phone Number": "전화번호",
-  Address: "주소",
-  Company: "회사",
-  Department: "부서",
-  "Job Title": "직책",
-  Country: "국가",
-  City: "도시",
-  "Postal Code": "우편번호",
-  "IP Address": "IP 주소",
-  URL: "URL",
-  "Product Name": "제품명",
-  Sentence: "문장",
-  Paragraph: "문단",
-  Constant: "상수",
-  Random: "무작위",
-  Sequence: "순차 증가",
-  "Prefix / Suffix": "접두사 / 접미사",
-  Pattern: "패턴",
-  Enumeration: "열거형",
-  "Weighted Enumeration": "가중 열거형",
-  "Date Range": "날짜 범위",
-  "Datetime Range": "일시 범위",
-  "Faker Provider": "의미 기반 생성",
-  Formula: "수식",
-  "Reference Column": "컬럼 참조",
-  Uniform: "균등분포",
-  Normal: "정규분포",
-  Lognormal: "로그정규분포",
-  Exponential: "지수분포",
-  Poisson: "포아송분포",
-  Binomial: "이항분포",
-  Bernoulli: "베르누이분포",
-  Beta: "베타분포",
-  Gamma: "감마분포",
-  Weibull: "와이블분포",
-  Triangular: "삼각분포",
-  value: "고정값",
-  start: "시작",
-  step: "증분",
-  prefix: "접두사",
-  suffix: "접미사",
-  width: "숫자 자릿수",
-  pattern: "패턴 (# 숫자, ? 문자)",
-  values: "범주 값",
-  weights: "가중치",
-  end: "종료",
-  expression: "계산식",
-  column: "참조 컬럼",
-  low: "하한",
-  high: "상한",
-  mean: "평균",
-  sd: "표준편차",
-  scale: "척도",
-  rate: "평균 발생 횟수",
-  n: "시행 횟수",
-  p: "성공 확률",
-  alpha: "모수 α",
-  beta: "모수 β",
-  shape: "형상 모수",
-  left: "최솟값",
-  mode: "최빈값",
-  right: "최댓값",
-  count: "유효 개수",
-  null_count: "결측 개수",
-  unique: "고유값 수",
-  min: "최솟값",
-  max: "최댓값",
-  median: "중앙값",
-  q1: "제1사분위수",
-  q3: "제3사분위수",
-  Histogram: "히스토그램",
-  Bar: "막대그래프",
-  "Box plot": "상자그림",
-  Scatter: "산점도",
-  "Time series": "시계열",
-  Pending: "대기 중",
-  Running: "생성 중",
-  Completed: "완료",
-  Failed: "실패",
-  Cancelled: "취소됨",
-};
-export const term = (value: string, t: (en: string, ko: string) => string) =>
-  t(value, ko[value] ?? value);
+import ko from "./locales/ko.json";
+import ja from "./locales/ja.json";
+
+export const languages = { en: "English", ko: "한국어", ja: "日本語" } as const;
+export type Language = keyof typeof languages;
+const catalogs: Record<
+  Exclude<Language, "en">,
+  Record<keyof typeof ko, string>
+> = { ko, ja };
+
+function supported(code: string | null): code is Language {
+  return code !== null && Object.hasOwn(languages, code);
+}
+
+export function initialLanguage(): Language {
+  const saved = localStorage.getItem("lang");
+  if (supported(saved)) return saved;
+  for (const tag of navigator.languages.length
+    ? navigator.languages
+    : [navigator.language]) {
+    const code = tag.split("-")[0].toLowerCase();
+    if (supported(code)) return code;
+  }
+  return "en";
+}
+
+export function translate(lang: Language, key: string): string {
+  if (lang === "en" || !Object.hasOwn(catalogs[lang], key)) return key;
+  return catalogs[lang][key as keyof typeof ko];
+}

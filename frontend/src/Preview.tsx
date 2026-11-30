@@ -18,7 +18,6 @@ import {
 } from "echarts/charts";
 import { TooltipComponent, GridComponent } from "echarts/components";
 import { CanvasRenderer } from "echarts/renderers";
-import { term } from "./i18n";
 echarts.use([
   LineChart,
   BarChart,
@@ -120,13 +119,13 @@ function Chart({ data, ds, t }: { data: Preview; ds: DS; t: Translate }) {
       <header>
         <h2>
           <BarChart3 />
-          {t("Sample statistics", "샘플 통계")}
+          {t("Sample statistics")}
         </h2>
       </header>
       <div className="pad">
         <div className="toolbar">
           <select
-            aria-label="Statistics column"
+            aria-label={t("Statistics column")}
             value={field}
             onChange={(e) => {
               choose(e.target.value);
@@ -138,7 +137,7 @@ function Chart({ data, ds, t }: { data: Preview; ds: DS; t: Translate }) {
             ))}
           </select>
           <select
-            aria-label="Chart"
+            aria-label={t("Chart")}
             value={kind}
             onChange={(e) => mode(e.target.value)}
           >
@@ -152,13 +151,13 @@ function Chart({ data, ds, t }: { data: Preview; ds: DS; t: Translate }) {
               : ["Bar"]
             ).map((v) => (
               <option key={v} value={v}>
-                {term(v, t)}
+                {t(v)}
               </option>
             ))}
           </select>
           {kind === "Scatter" && (
             <select
-              aria-label="Y column"
+              aria-label={t("Y column")}
               value={other}
               onChange={(e) => second(e.target.value)}
             >
@@ -169,7 +168,7 @@ function Chart({ data, ds, t }: { data: Preview; ds: DS; t: Translate }) {
           )}
           {kind === "Time series" && (
             <select
-              aria-label="Time column"
+              aria-label={t("Time column")}
               value={date}
               onChange={(e) => setDate(e.target.value)}
             >
@@ -184,7 +183,7 @@ function Chart({ data, ds, t }: { data: Preview; ds: DS; t: Translate }) {
             .filter(([k]) => k !== "frequency")
             .map(([k, v]) => (
               <span key={k}>
-                {term(k, t)}{" "}
+                {t(k)}{" "}
                 <b>
                   {typeof v === "number"
                     ? Number(v.toFixed(3)).toLocaleString()
@@ -195,13 +194,13 @@ function Chart({ data, ds, t }: { data: Preview; ds: DS; t: Translate }) {
         </div>
         <div
           role="img"
-          aria-label={term(kind, t) + " · " + field}
+          aria-label={t(kind) + " · " + field}
           ref={target}
           style={{ height: 230 }}
         />
         {stat?.frequency && (
           <details>
-            <summary>{t("Category frequency", "범주별 빈도")}</summary>
+            <summary>{t("Category frequency")}</summary>
             <table className="sample">
               <tbody>
                 {Object.entries(stat.frequency).map(([value, n]) => (
@@ -218,6 +217,8 @@ function Chart({ data, ds, t }: { data: Preview; ds: DS; t: Translate }) {
     </section>
   );
 }
+const emptyRows: Preview["rows"] = [];
+
 export function PreviewView({ ds, t }: { ds: DS; t: Translate }) {
   const [result, set] = useState<Preview | null>(null),
     [limit, count] = useState(100),
@@ -253,7 +254,7 @@ export function PreviewView({ ds, t }: { ds: DS; t: Translate }) {
     [ds],
   );
   const table = useReactTable({
-    data: result?.rows ?? [],
+    data: result?.rows ?? emptyRows,
     columns: cols,
     state: { sorting },
     onSortingChange: sort,
@@ -276,30 +277,30 @@ export function PreviewView({ ds, t }: { ds: DS; t: Translate }) {
         <header>
           <h2>
             <Table2 />
-            {t("Sample data", "샘플 데이터")}
+            {t("Sample data")}
           </h2>
           <div className="toolbar">
             <select
-              aria-label="Sample rows"
+              aria-label={t("Sample rows")}
               value={limit}
               onChange={(e) => count(+e.target.value)}
             >
               {[100, 250, 500, 1000].map((n) => (
                 <option key={n} value={n}>
-                  {n} {t("rows", "행")}
+                  {n} {t("rows")}
                 </option>
               ))}
             </select>
             <button disabled={busy} onClick={() => refresh(tick + 1)}>
               <RefreshCw size={15} />
-              {t("Regenerate", "다시 생성")}
+              {t("Regenerate")}
             </button>
           </div>
         </header>
         {err && <p role="alert">{err}</p>}
         {busy && (
           <p className="pad" role="status">
-            {t("Generating sample…", "샘플 생성 중…")}
+            {t("Generating sample…")}
           </p>
         )}
         <div ref={parent} className="scrollGrid">
@@ -313,10 +314,10 @@ export function PreviewView({ ds, t }: { ds: DS; t: Translate }) {
                         {flexRender(h.column.columnDef.header, h.getContext())}
                         <ArrowUpDown size={12} />
                       </button>
-                      <small>{ds.columns[i].type}</small>
+                      <small>{t(ds.columns[i].type)}</small>
                       <input
-                        aria-label={"Filter " + h.id}
-                        placeholder={t("Filter…", "필터…")}
+                        aria-label={t("Filter") + " " + h.id}
+                        placeholder={t("Filter…")}
                         value={String(h.column.getFilterValue() ?? "")}
                         onChange={(e) =>
                           h.column.setFilterValue(e.target.value)
@@ -330,9 +331,7 @@ export function PreviewView({ ds, t }: { ds: DS; t: Translate }) {
             <tbody>
               {!rows.length && !busy && (
                 <tr>
-                  <td colSpan={cols.length}>
-                    {t("No matching rows", "일치하는 행이 없습니다.")}
-                  </td>
+                  <td colSpan={cols.length}>{t("No matching rows")}</td>
                 </tr>
               )}
               <tr style={{ height: items[0]?.start ?? 0 }} />
@@ -368,7 +367,6 @@ export function PreviewView({ ds, t }: { ds: DS; t: Translate }) {
           {rows.length.toLocaleString()}{" "}
           {t(
             "sample rows · Highlighted cells indicate missing values or injected outliers.",
-            "개 샘플 행 · 색상으로 결측치와 주입된 이상치를 표시합니다.",
           )}
         </div>
       </section>

@@ -153,7 +153,7 @@ class Dataset(Model):
     description: str = Field("", max_length=1000)
     rows: int = Field(1000, ge=1, le=int(os.getenv("DATAMOCK_MAX_ROWS", "10000000")))
     seed: int = Field(42, ge=0, le=2**53 - 1)
-    locale: Literal["en_US", "ko_KR"] = "en_US"
+    locale: Literal["en_US", "ko_KR", "ja_JP"] = "en_US"
     columns: list[Column] = Field(min_length=1, max_length=16384)
     duplicate_ratio: float = Field(0, ge=0, lt=1)
     shuffle: bool = False

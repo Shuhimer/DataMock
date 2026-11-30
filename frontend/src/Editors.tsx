@@ -1,5 +1,4 @@
 import { useState } from "react";
-import { term } from "./i18n";
 import { Dialog } from "./Dialog";
 import { api, type DS, type Col, type Catalog, type Translate } from "./model";
 export function Editor({
@@ -60,7 +59,7 @@ export function Editor({
       >
         {opts.map((v) => (
           <option key={v} value={v}>
-            {term(v, t)}
+            {t(v)}
           </option>
         ))}
       </select>
@@ -83,11 +82,8 @@ export function Editor({
   }
   return (
     <Dialog
-      title={
-        c
-          ? t("Column settings", "컬럼 설정")
-          : t("Dataset settings", "데이터셋 설정")
-      }
+      closeLabel={t("Close")}
+      title={c ? t("Column settings") : t("Dataset settings")}
       close={close}
     >
       <form
@@ -99,11 +95,9 @@ export function Editor({
         <div className="formGrid">
           {c ? (
             <>
-              {field(t("Column name", "컬럼 이름"), c.name, (v) =>
-                edit({ name: v }),
-              )}
+              {field(t("Column name"), c.name, (v) => edit({ name: v }))}
               {select(
-                t("Data type", "데이터 타입"),
+                t("Data type"),
                 c.type,
                 Object.keys(catalog.types),
                 (v) => {
@@ -111,19 +105,14 @@ export function Editor({
                   setRule(rules.includes(c.rule) ? c.rule : rules.at(-1)!, v);
                 },
               )}
-              {select(
-                t("Generator", "생성 규칙"),
-                c.rule,
-                catalog.types[c.type],
-                setRule,
-              )}
+              {select(t("Generator"), c.rule, catalog.types[c.type], setRule)}
               {Object.entries(catalog.rules[c.rule]).map(([key, def]) => {
                 const updateParam = (v: unknown) =>
                   edit({ params: { ...c.params, [key]: v } });
                 if (Array.isArray(def))
                   return (
                     <label key={c.rule + key}>
-                      {term(key, t)} · {t("one per line", "한 줄에 하나")}
+                      {t(key)} · {t("one per line")}
                       <textarea
                         value={(c.params[key] as (string | number)[]).join(
                           "\n",
@@ -145,14 +134,12 @@ export function Editor({
                 if (key === "column")
                   return (
                     <label key={key}>
-                      {term(key, t)}
+                      {t(key)}
                       <select
                         value={String(c.params[key] ?? "")}
                         onChange={(e) => updateParam(e.target.value)}
                       >
-                        <option value="">
-                          {t("Select column", "컬럼 선택")}
-                        </option>
+                        <option value="">{t("Select column")}</option>
                         {draft.columns
                           .filter((_, i) => i !== index)
                           .map((v) => (
@@ -162,7 +149,7 @@ export function Editor({
                     </label>
                   );
                 return field(
-                  term(key, t),
+                  t(key),
                   String(c.params[key] ?? def),
                   (v) => updateParam(typeof def === "number" ? Number(v) : v),
                   typeof def === "number" ? "number" : "text",
@@ -170,16 +157,13 @@ export function Editor({
               })}
               {c.rule === "Formula" && (
                 <small className="span2">
-                  {t(
-                    "Reference a column by name. Functions",
-                    "컬럼 이름으로 참조합니다. 지원 함수",
-                  )}{" "}
-                  · abs, round, min, max, sqrt, coalesce, add_seconds
+                  {t("Reference a column by name. Functions")} · abs, round,
+                  min, max, sqrt, coalesce, add_seconds
                 </small>
               )}
-              <h3 className="span2">{t("Data quality", "데이터 품질")}</h3>
+              <h3 className="span2">{t("Data quality")}</h3>
               {field(
-                t("Null ratio (0–1)", "결측 비율 (0–1)"),
+                t("Null ratio (0–1)"),
                 c.null_ratio,
                 (v) => edit({ null_ratio: Number(v) }),
                 "number",
@@ -187,25 +171,25 @@ export function Editor({
               {["Integer", "Float", "Decimal"].includes(c.type) && (
                 <>
                   {field(
-                    t("Outlier ratio (0–1)", "이상치 비율 (0–1)"),
+                    t("Outlier ratio (0–1)"),
                     c.outlier_ratio,
                     (v) => edit({ outlier_ratio: Number(v) }),
                     "number",
                   )}
                   {field(
-                    t("Minimum (clipping)", "최솟값 (클리핑)"),
+                    t("Minimum (clipping)"),
                     c.minimum ?? "",
                     (v) => edit({ minimum: v === "" ? null : Number(v) }),
                     "number",
                   )}
                   {field(
-                    t("Maximum (clipping)", "최댓값 (클리핑)"),
+                    t("Maximum (clipping)"),
                     c.maximum ?? "",
                     (v) => edit({ maximum: v === "" ? null : Number(v) }),
                     "number",
                   )}
                   {field(
-                    t("Decimal precision", "소수 자릿수"),
+                    t("Decimal precision"),
                     c.precision,
                     (v) => edit({ precision: Number(v) }),
                     "number",
@@ -215,7 +199,7 @@ export function Editor({
               {c.type === "String" &&
                 c.rule === "Random" &&
                 field(
-                  t("String length", "문자열 길이"),
+                  t("String length"),
                   c.length,
                   (v) => edit({ length: Number(v) }),
                   "number",
@@ -226,37 +210,35 @@ export function Editor({
                   checked={c.unique}
                   onChange={(e) => edit({ unique: e.target.checked })}
                 />
-                {t("Unique values", "고유값")}
+                {t("Unique values")}
               </label>
             </>
           ) : (
             <>
-              {field(t("Dataset name", "데이터셋 이름"), draft.name, (v) =>
-                update("name", v),
-              )}
-              {field(t("Description", "설명"), draft.description, (v) =>
+              {field(t("Dataset name"), draft.name, (v) => update("name", v))}
+              {field(t("Description"), draft.description, (v) =>
                 update("description", v),
               )}
               {field(
-                t("Row count", "행 수"),
+                t("Row count"),
                 draft.rows,
                 (v) => update("rows", Number(v)),
                 "number",
               )}
               {field(
-                t("Random seed", "난수 시드"),
+                t("Random seed"),
                 draft.seed,
                 (v) => update("seed", Number(v)),
                 "number",
               )}
               {select(
-                t("Data locale", "데이터 로캘"),
+                t("Data locale"),
                 draft.locale,
-                ["en_US", "ko_KR"],
+                ["en_US", "ko_KR", "ja_JP"],
                 (v) => update("locale", v),
               )}
               {field(
-                t("Duplicate row ratio (0–1)", "중복 행 비율 (0–1)"),
+                t("Duplicate row ratio (0–1)"),
                 draft.duplicate_ratio,
                 (v) => update("duplicate_ratio", Number(v)),
                 "number",
@@ -267,7 +249,7 @@ export function Editor({
                   checked={draft.shuffle}
                   onChange={(e) => update("shuffle", e.target.checked)}
                 />
-                {t("Shuffle rows", "행 섞기")}
+                {t("Shuffle rows")}
               </label>
             </>
           )}
@@ -275,10 +257,10 @@ export function Editor({
         {err && <p role="alert">{err}</p>}
         <footer>
           <button type="button" onClick={close}>
-            {t("Cancel", "취소")}
+            {t("Cancel")}
           </button>
           <button className="primary" disabled={busy}>
-            {t("Apply changes", "변경 적용")}
+            {t("Apply changes")}
           </button>
         </footer>
       </form>

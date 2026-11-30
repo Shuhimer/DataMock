@@ -110,9 +110,10 @@ def values(c, rng, fake, start, n, prior, expr, seed):
             "URL": lambda: "https://example.com/" + fake.slug(),
             "Product Name": lambda: fake.word() + " " + fake.word(),
             "Department": lambda: fake.random_element(
-                ("생산", "개발", "영업", "인사")
-                if fake.locales == ["ko_KR"]
-                else ("Operations", "Engineering", "Sales", "People")
+                {
+                    "ko_KR": ("생산", "개발", "영업", "인사"),
+                    "ja_JP": ("製造", "開発", "営業", "人事"),
+                }.get(fake.locales[0], ("Operations", "Engineering", "Sales", "People"))
             ),
         }
         provider = methods[t] if t in methods else getattr(fake, PROVIDERS[t])

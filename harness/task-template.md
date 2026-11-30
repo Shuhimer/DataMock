@@ -1,11 +1,11 @@
-## 목표
+## Goal
 
-관찰 가능한 사용자 결과와 변경 범위를 기록하세요.
+Describe the observable user outcome and the scope of the change.
 
-## 구현
+## Implementation
 
-수정할 진입점, 스키마 호환성, 재현성 영향을 확인하세요.
+Identify the entry points, schema compatibility requirements, and effects on reproducibility.
 
-## 검증
+## Verification
 
-실행 명령, 테스트 결과, 브라우저 캡처와 미검증 항목을 기록하세요.
+Record the commands, test results, browser captures, and outstanding checks.

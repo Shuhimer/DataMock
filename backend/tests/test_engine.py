@@ -29,7 +29,7 @@ def test_type(t):
         "Datetime": "Datetime Range",
         "Category": "Enumeration",
     }.get(t, "Faker Provider" if t in PROVIDERS else "Random")
-    for locale in ("en_US", "ko_KR"):
+    for locale in ("en_US", "ko_KR", "ja_JP"):
         schema = ds(t, rule)
         schema.locale = locale
         result = sample(schema, 20)

@@ -1,28 +1,34 @@
-# 개발 및 검증
+# Development and verification
 
-프로젝트 루트에서 아래 명령을 실행합니다. 기본 브라우저 테스트는 로컬 8000번 포트를 사용합니다. Playwright가 시작하는 서버는 빌드된 정적 파일을 제공합니다.
+English · [한국어](ko/development.md)
 
-| 명령 | 동작 |
+Run the harness from the project root. Browser tests use the production frontend build and port 8000 by default.
+
+| Command after `python scripts/harness.py` | Purpose |
 |---|---|
-| python scripts/harness.py bootstrap | 가상환경 생성, 잠금 버전 설치, UI 빌드, 필요한 Chromium 설치 |
-| python scripts/harness.py doctor | 런타임과 의존성 확인 |
-| python scripts/harness.py serve | UI와 API를 함께 실행 |
-| python scripts/harness.py check backend | pytest 실행 |
-| python scripts/harness.py check frontend | 타입 검사, Vite 빌드, Playwright E2E |
-| python scripts/harness.py check full | 두 검증 모두 실행 |
-| python scripts/harness.py smoke | 상태, 미리보기, 실제 생성·다운로드·삭제 확인 |
-| python scripts/harness.py benchmark | 기본 두 규모 Parquet 생성 및 재입력 |
-| python scripts/harness.py benchmark --all | 1천만 행까지 네 규모 측정 |
+| bootstrap | Create the virtual environment, install locked dependencies, build the UI, and install Chromium if needed |
+| doctor | Inspect runtimes and dependencies |
+| serve | Run the UI and API together |
+| check backend | Run pytest |
+| check frontend | Type-check, build with Vite, and run Playwright |
+| check full | Run both suites |
+| smoke | Check health, preview, generation, download, and deletion |
+| benchmark | Generate and read back Parquet at the two smaller sizes |
+| benchmark --all | Measure all four sizes through 10 million rows |
 
-UI를 개발할 때 FastAPI를 실행하고 frontend에서 `npm run dev`를 실행합니다. Vite가 /api 요청을 FastAPI 8000번 포트로 전달합니다. API와 React 배포본이 같은 프로세스에서 제공되는지 확인하려면 최종적으로 프로덕션 빌드를 사용합니다.
+For frontend development, run FastAPI and start `npm run dev` from `frontend/`. Vite proxies API requests to port 8000. Verify the final production build served by FastAPI.
 
-리눅스에 설치된 chromium을 자동 감지합니다. 별도 경로는 CHROMIUM_PATH로 지정합니다. GitHub Actions는 Chromium OS 의존성과 함께 설치합니다. 화면 캡처와 Playwright 기록은 .artifacts에 저장합니다. Nightly 작업이나 자동 배포는 설정하지 않았습니다.
+On Linux, the harness detects system Chromium. Set `CHROMIUM_PATH` to select another executable. GitHub Actions installs the required browser system dependencies. Screenshots and Playwright results go in `.artifacts/`. The workflow runs CI on pushes and pull requests.
 
-관리형 프록시의 인증 기관이 필요한 Docker 빌드는 시스템 CA 번들을 BuildKit 시크릿으로 전달할 수 있습니다. 번들에는 공개 인증서만 사용합니다.
+For a managed build proxy, pass the public CA certificate bundle as a BuildKit secret:
 
 ```sh
 docker build --secret id=build_ca,src=/etc/ssl/certs/ca-certificates.crt -t data-mock-datamock .
 docker compose up -d --no-build --wait
 ```
 
-장시간 성능 테스트는 용량을 먼저 확인합니다. CSV와 Parquet의 모든 규모를 보관하면 수 GB가 필요합니다. 실행 파일과 결과 로그는 소스 관리에서 제외합니다.
+Retaining all CSV and Parquet benchmark outputs requires several GB. Keep generated files and logs out of source control.
+
+## Languages
+
+Use English for source comments, documentation at canonical paths, and stable schema identifiers. UI text uses English keys with Korean and Japanese catalogs under `frontend/src/locales/`. When changing the user guide, update all three Markdown editions. The application bundles these guides for offline use. Keep interface language independent of the dataset locale and seed.

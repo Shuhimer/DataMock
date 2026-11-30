@@ -1,8 +1,10 @@
-# 성능 측정
+# Benchmarks
 
-Codex Cloud Linux x86-64, Python 3.12.14에서 고정 시드 42, 정규분포 수치 컬럼, 소수점 두 자리 조건으로 측정했습니다. 입력 규모마다 새 프로세스를 사용했습니다. 파일 생성과 종료까지 벽시계 시간을 측정하고, 이후 전체 파일을 재입력해 행 수와 컬럼 수를 검증했습니다. Parquet는 Snappy 압축과 8,192행 그룹을 사용했습니다. CSV는 UTF-8, 헤더 포함입니다.
+English · [한국어](ko/benchmark.md)
 
-| 형식 | 행 × 컬럼 | 전체 s | 생성 s | 작성 s | 행/s | 최대 RSS MiB | 파일 MiB | 취소 ms |
+Measurements used Codex Cloud Linux x86-64, Python 3.12.14, seed 42, and normally distributed numeric columns rounded to two decimal places. Each size ran in a fresh process. Timing ends when the writer closes the file. The benchmark then reads the entire file and checks its row and column counts. Parquet uses Snappy and 8,192-row groups. CSV uses UTF-8 with headers.
+
+| Format | Rows × columns | Total s | Generation s | Writing s | Rows/s | Peak RSS MiB | File MiB | Cancel ms |
 |---|---:|---:|---:|---:|---:|---:|---:|---:|
 | CSV | 10,000 × 10 | 0.052 | 0.023 | 0.029 | 190,513 | 121.6 | 0.57 | 1.89 |
 | CSV | 100,000 × 20 | 0.991 | 0.333 | 0.658 | 100,866 | 123.7 | 11.35 | 3.73 |
@@ -13,11 +15,11 @@ Codex Cloud Linux x86-64, Python 3.12.14에서 고정 시드 42, 정규분포 �
 | Parquet | 1,000,000 × 20 | 4.541 | 3.095 | 1.446 | 220,214 | 138.2 | 65.57 | 4.88 |
 | Parquet | 10,000,000 × 20 | 48.114 | 32.653 | 15.461 | 207,841 | 175.1 | 655.55 | 4.58 |
 
-생성 시간은 논리 페이지를 요청해 행 값을 얻는 구간입니다. 작성 시간은 전체 시간에서 생성 시간을 뺀 값으로 직렬화, 압축, 파일 열기와 닫기를 포함합니다. 최대 RSS는 내보내기 직후 운영체제의 프로세스 최고 수위를 읽은 값입니다. 취소 시간은 별도 실행에서 첫 페이지 쓰기 후 취소 신호를 설정한 시점부터 작업 스레드 종료와 임시 파일 삭제까지입니다. HTTP 폴링 및 UI 표시 지연은 제외했습니다.
+Generation time covers the production of logical pages. Writing time is the remainder, including serialization, compression, opening, and closing. Peak RSS is the operating system's process high-water mark immediately after export. Cancellation is measured in a separate run from the signal after the first page write until the worker exits and deletes the partial file. HTTP polling and rendering latency are outside that interval.
 
-각 조합을 한 번 측정했으며 일부 개발 검증이 같은 머신에서 동시 실행됐습니다. Faker 주소, 긴 문자열, 복잡한 수식 또는 동시 사용자 작업의 성능은 별도 측정 대상입니다. 원본 결과 JSON과 파일은 .artifacts/benchmark에 있습니다.
+Each combination was measured once. Some development checks ran concurrently on the host. Faker addresses, long strings, complex expressions, and concurrent jobs need separate measurements. Raw files and measurements go in `.artifacts/benchmark/`.
 
-## 재측정
+## Reproduce the measurements
 
 ```sh
 python scripts/harness.py benchmark --all

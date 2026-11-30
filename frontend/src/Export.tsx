@@ -1,4 +1,3 @@
-import { term } from "./i18n";
 import { useEffect, useState } from "react";
 import { Download, FileOutput, Play, Trash2 } from "lucide-react";
 import { api, type DS, type Translate } from "./model";
@@ -84,12 +83,12 @@ export function ExportView({
       <header>
         <h2>
           <FileOutput />
-          {t("Output settings", "출력 설정")}
+          {t("Output settings")}
         </h2>
       </header>
       <div className="pad">
         <div className="formGrid">
-          {select("format", t("File format", "파일 형식"), [
+          {select("format", t("File format"), [
             "CSV",
             "TSV",
             "JSON",
@@ -97,13 +96,12 @@ export function ExportView({
             "Parquet",
             "Excel XLSX",
           ])}
-          {input("filename", t("Filename", "파일명"))}
-          {o.format === "CSV" &&
-            input("delimiter", t("Delimiter", "구분 기호"))}
+          {input("filename", t("Filename"))}
+          {o.format === "CSV" && input("delimiter", t("Delimiter"))}
           {["CSV", "TSV"].includes(o.format) &&
-            select("encoding", t("Encoding", "인코딩"), ["utf-8", "utf-8-sig"])}
+            select("encoding", t("Encoding"), ["utf-8", "utf-8-sig"])}
           {o.format === "Parquet" ? (
-            select("compression", t("Compression", "압축"), [
+            select("compression", t("Compression"), [
               "snappy",
               "gzip",
               "zstd",
@@ -111,40 +109,39 @@ export function ExportView({
             ])
           ) : (
             <>
-              {input("date_format", t("Date format", "날짜 형식"))}
-              {input("datetime_format", t("Datetime format", "일시 형식"))}
+              {input("date_format", t("Date format"))}
+              {input("datetime_format", t("Datetime format"))}
             </>
           )}
           {["CSV", "TSV", "Excel XLSX"].includes(o.format) && (
             <>
-              {input("null", t("Null representation", "결측치 표시"))}
+              {input("null", t("Null representation"))}
               <label className="check">
                 <input
                   type="checkbox"
                   checked={o.header}
                   onChange={(e) => edit("header", e.target.checked)}
                 />
-                {t("Include column headers", "컬럼 헤더 포함")}
+                {t("Include column headers")}
               </label>
             </>
           )}
         </div>
         <button className="primary" disabled={running || busy} onClick={run}>
           <Play size={15} />
-          {t("Generate file", "파일 생성")}
+          {t("Generate file")}
         </button>
         {err && <p role="alert">{err}</p>}
         {job && (
           <div className="job">
             <b>
-              {term(job.status, t)} ·{" "}
-              {Math.round((job.completed / job.total) * 100)}%
+              {t(job.status)} · {Math.round((job.completed / job.total) * 100)}%
             </b>
             <progress value={job.completed} max={job.total} />
             <p>
               {job.completed.toLocaleString()} / {job.total.toLocaleString()}{" "}
-              {t("rows", "행")} · {job.elapsed.toFixed(2)} s ·{" "}
-              {Math.round(job.rate).toLocaleString()} {t("rows/s", "행/초")}
+              {t("rows")} · {job.elapsed.toFixed(2)} s ·{" "}
+              {Math.round(job.rate).toLocaleString()} {t("rows/s")}
             </p>
             {job.error && <p role="alert">{job.error}</p>}
             {running ? (
@@ -155,7 +152,7 @@ export function ExportView({
                   )
                 }
               >
-                {t("Cancel generation", "생성 취소")}
+                {t("Cancel generation")}
               </button>
             ) : (
               <div className="toolbar">
@@ -166,7 +163,7 @@ export function ExportView({
                     download
                   >
                     <Download size={15} />
-                    {t("Download file", "파일 다운로드")}
+                    {t("Download file")}
                   </a>
                 )}
                 <button
@@ -182,7 +179,7 @@ export function ExportView({
                   }}
                 >
                   <Trash2 size={15} />
-                  {t("Delete file", "파일 삭제")}
+                  {t("Delete file")}
                 </button>
               </div>
             )}
