@@ -2,7 +2,46 @@
 
 English · [한국어](README.ko.md) · [日本語](README.ja.md)
 
-Design a schema in your browser, inspect a sample, and export synthetic test data. A single local FastAPI process serves the React interface and runs generation jobs. Once installed, DataMock works offline without an account.
+DataMock is a local synthetic data generator for developers and data teams. Use it to test an ETL pipeline with missing values, check whether a validator catches outliers, or load-test an import with millions of rows. You define the schema in a browser and can repeat the test with the same seed. Generation runs offline and requires no account.
+
+[Run with Docker](#run-with-docker) · [Architecture](#how-it-works) · [User guide](docs/user-guide.md) · [Benchmarks](docs/benchmark.md)
+
+![DataMock Schema Designer showing the Process Measurement template with 12 columns, 1,000 rows, seed 42, and per-column generation rules.](docs/images/schema-designer.png)
+
+## From schema to test file
+
+The **Process Measurement** template illustrates how columns can depend on one another. It samples temperature from a normal distribution with a mean of 180 and a standard deviation of 4, then calculates thickness from both temperature and pressure.
+
+| In the workspace | What you can do |
+|---|---|
+| **Schema Designer** | Set `thickness = temperature * 0.1 + pressure * 0.3`. Add outliers to temperature to see their effect downstream, or add them only to thickness to simulate a measurement fault. |
+| **Data Preview** | Inspect a 100-row sample. Plot temperature against thickness to check their relationship before generating the full file. |
+| **Generate & Export** | Write the requested rows to CSV, TSV, JSON, JSON Lines, Parquet, or XLSX. Save the versioned JSON schema to repeat the run with the same engine and dependency versions. |
+
+<details>
+<summary>See the temperature–thickness scatter plot</summary>
+
+![Data Preview scatter plot with temperature on the horizontal axis and calculated thickness on the vertical axis, based on 100 generated rows.](docs/images/measurement-scatter.png)
+
+</details>
+
+## How it works
+
+One Docker container serves the React interface and runs a single FastAPI process. Preview and export use the same generation engine, so the sample matches the first logical rows of the downloaded dataset.
+
+```mermaid
+flowchart TD
+    UI["React workspace in the browser"] -->|Schema and seed| API["FastAPI and Pydantic validation"]
+    API -->|Preview| Engine["Seeded generation in pages of 1,024 rows"]
+    API -->|Export| Job["Background file job"]
+    Job --> Engine
+    Engine --> Sample["Polars sample statistics"]
+    Sample -->|Rows and chart data| UI
+    Engine --> Writer["Streaming file writer"]
+    Writer --> File["Local file available for download"]
+```
+
+The engine resolves column dependencies before generating values. Each column has its own random stream. The browser polls export progress and can cancel a running job. Job state lives in memory, so restarting the server invalidates earlier job IDs. [Architecture and API details](docs/architecture.md)
 
 ## Run with Docker
 
