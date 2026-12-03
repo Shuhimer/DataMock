@@ -2,7 +2,7 @@
 name = "datamock"
 version = "1.0.0"
 requires-python = ">=3.12"
-dependencies = ["fastapi","uvicorn","numpy","scipy","faker","polars","pyarrow","xlsxwriter","openpyxl"]
+dependencies = ["fastapi","uvicorn","numpy","scipy","faker","polars","pyarrow","xlsxwriter","openpyxl","httpx","mcp>=1.20,<2"]
 [project.optional-dependencies]
 test = ["pytest","httpx","psutil"]
 [tool.pytest.ini_options]

@@ -32,6 +32,12 @@ One Docker container serves the React interface and runs a single FastAPI proces
 ```mermaid
 flowchart TD
     UI["React workspace in the browser"] -->|Schema and seed| API["FastAPI and Pydantic validation"]
+    UI -.-> Assistant["Optional schema assistant"]
+    Assistant <--> Model["Configured tool-calling model"]
+    Assistant --> Engine
+    Client["External MCP client"] --> MCP["Token-protected MCP endpoint"]
+    MCP --> Engine
+    MCP --> Job
     API -->|Preview| Engine["Seeded generation in pages of 1,024 rows"]
     API -->|Export| Job["Background file job"]
     Job --> Engine
@@ -42,6 +48,10 @@ flowchart TD
 ```
 
 The engine resolves column dependencies before generating values. Each column has its own random stream. The browser polls export progress and can cancel a running job. Job state lives in memory, so restarting the server invalidates earlier job IDs. [Architecture and API details](docs/architecture.md)
+
+## AI Assistant and MCP
+
+Describe a dataset in **AI Assistant** to review a schema diff and a generated preview before applying it. Configure an OpenAI-compatible model on the server to enable the assistant. External clients such as Codex can connect independently through **Streamable HTTP MCP** at `/api/mcp` to discover templates, validate schemas, preview data, and export files. Both paths share the local engine. [Integration setup and tool reference](docs/integrations.md)
 
 ## Run with Docker
 

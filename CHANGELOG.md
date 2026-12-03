@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- Add an optional model-assisted schema editor with proposal review, generated previews, and undo.
+- Expose templates, validation, previews, and export jobs to authenticated MCP clients.
+
 - Provide English, Korean, and Japanese interfaces, offline user guides, and data locales.
 - Select the initial UI language from browser preferences and remember explicit overrides.
 - Preserve blank XLSX rows and columns and report cells that exceed the Excel text limit.

@@ -1,3 +1,4 @@
+import hashlib
 import os
 import time
 import uuid
@@ -37,9 +38,22 @@ class Jobs:
                 if p not in known and now - p.stat().st_mtime > TTL:
                     p.unlink(missing_ok=True)
 
-    def start(self, ds):
+    def start(self, ds, request_id=None):
         export_check(ds)
+        fingerprint = (
+            hashlib.sha256(ds.model_dump_json().encode()).hexdigest()
+            if request_id
+            else None
+        )
         with self.lock:
+            if request_id:
+                for job in self.items.values():
+                    if job["request_id"] == request_id:
+                        if job["fingerprint"] != fingerprint:
+                            raise ValueError(
+                                "Request ID already used with another schema"
+                            )
+                        return job["id"]
             if (
                 sum(j["status"] in ("Pending", "Running") for j in self.items.values())
                 >= MAX_JOBS
@@ -48,6 +62,8 @@ class Jobs:
             key = uuid.uuid4().hex
             job = dict(
                 id=key,
+                request_id=request_id,
+                fingerprint=fingerprint,
                 status="Pending",
                 completed=0,
                 total=ds.rows,
@@ -88,6 +104,10 @@ class Jobs:
                     error=str(exc),
                     end=time.time(),
                 )
+
+    def is_integration_job(self, key):
+        with self.lock:
+            return bool(self.items[key]["request_id"])
 
     def state(self, key):
         with self.lock:

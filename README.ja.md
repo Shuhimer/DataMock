@@ -49,3 +49,7 @@ python scripts/harness.py serve
 `.env.example` を `.env` にコピーするとポート、最大行数、同時ジョブ数、保存時間を変更できます。既定値はローカルポート 8000、1,000 万行、2 ジョブ、3,600 秒です。API ドキュメントは `/docs`、スキーマ定義は `/api/v1/schema` にあります。
 
 [ユーザーガイド](docs/ja/user-guide.md) · [開発ガイド（英語）](docs/development.md) · [ベンチマーク（英語）](docs/benchmark.md)
+
+## AI アシスタントと MCP
+
+OpenAI 互換モデルを設定すると、自然言語でスキーマの変更を依頼し、サンプルを確認して適用できます。外部クライアントはトークンを使って `/api/mcp` に接続し、プレビューやファイル生成を実行できます。[接続設定とツール一覧（英語）](docs/integrations.md)

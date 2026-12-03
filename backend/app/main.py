@@ -1,14 +1,16 @@
 import asyncio
 from contextlib import asynccontextmanager, suppress
-from fastapi import APIRouter, FastAPI, HTTPException, Query
+from fastapi import APIRouter, FastAPI, HTTPException, Query, Request, Depends
 from fastapi.responses import StreamingResponse
 from starlette.background import BackgroundTask
 from urllib.parse import quote
 import os
 from fastapi.staticfiles import StaticFiles
-from .catalog import BASE, PROVIDERS, RULES, rules_for
+from starlette.routing import Route
+from . import operations
+from .assistant import router as assistant_router
+from .mcp_server import create_server, MCPTransport, token_valid
 from .schema import Dataset
-from .engine import sample
 from .jobs import ROOT, jobs
 
 
@@ -22,10 +24,15 @@ async def lifespan(app):
             await asyncio.to_thread(jobs.cleanup)
 
     task = asyncio.create_task(sweep())
-    yield
-    task.cancel()
-    with suppress(asyncio.CancelledError):
-        await task
+    try:
+        server = create_server()
+        async with server.session_manager.run():
+            app.state.mcp_manager = server.session_manager
+            yield
+    finally:
+        task.cancel()
+        with suppress(asyncio.CancelledError):
+            await task
 
 
 app = FastAPI(title="DataMock", version="1.0.0", lifespan=lifespan)
@@ -39,12 +46,12 @@ def health():
 
 @api.get("/types")
 def types():
-    return {t: rules_for(t) for t in BASE + list(PROVIDERS)}
+    return operations.catalog()["types"]
 
 
 @api.get("/generators")
 def generators():
-    return RULES
+    return operations.catalog()["generators"]
 
 
 @api.get("/schema")
@@ -54,26 +61,22 @@ def schema():
 
 @api.get("/templates")
 def templates():
-    return [
-        {
-            "group": p.parent.name,
-            "schema": Dataset.model_validate_json(p.read_text()).model_dump(),
-        }
-        for p in sorted((ROOT / "templates").glob("*/*.json"))
-    ]
+    return operations.templates()
 
 
 def checked_sample(ds, limit):
     try:
-        return sample(ds, limit)
+        return operations.preview(ds, limit)
     except (ValueError, ArithmeticError, TypeError) as exc:
         raise HTTPException(422, str(exc))
 
 
 @api.post("/validate")
 def validate(ds: Dataset):
-    checked_sample(ds, 1)
-    return {"valid": True, "schema": ds.model_dump()}
+    try:
+        return operations.validate(ds)
+    except (ValueError, ArithmeticError, TypeError) as exc:
+        raise HTTPException(422, str(exc))
 
 
 @api.post("/preview")
@@ -103,12 +106,23 @@ def existing(key):
         raise HTTPException(404, "Unknown or expired job")
 
 
-@api.get("/jobs/{key}")
+def authorize_job(key: str, request: Request):
+    try:
+        protected = jobs.is_integration_job(key)
+    except KeyError:
+        raise HTTPException(404, "Unknown or expired job")
+    if protected and not token_valid(request.headers.get("authorization", "")):
+        raise HTTPException(
+            401, "Bearer token required", headers={"WWW-Authenticate": "Bearer"}
+        )
+
+
+@api.get("/jobs/{key}", dependencies=[Depends(authorize_job)])
 def status(key: str):
     return existing(key)
 
 
-@api.post("/jobs/{key}/cancel")
+@api.post("/jobs/{key}/cancel", dependencies=[Depends(authorize_job)])
 def cancel(key: str):
     try:
         jobs.cancel(key)
@@ -117,7 +131,7 @@ def cancel(key: str):
     return existing(key)
 
 
-@api.get("/jobs/{key}/download")
+@api.get("/jobs/{key}/download", dependencies=[Depends(authorize_job)])
 def download(key: str):
     try:
         filename, stream = jobs.open_result(key)
@@ -138,7 +152,7 @@ def download(key: str):
     )
 
 
-@api.delete("/jobs/{key}")
+@api.delete("/jobs/{key}", dependencies=[Depends(authorize_job)])
 def delete(key: str):
     try:
         jobs.delete(key)
@@ -149,7 +163,11 @@ def delete(key: str):
     return {"deleted": True}
 
 
+api.include_router(assistant_router)
 app.include_router(api)
+app.router.routes.append(
+    Route("/api/mcp", MCPTransport(), methods=["GET", "POST", "DELETE"])
+)
 if (ROOT / "frontend/dist").is_dir():
     app.mount(
         "/", StaticFiles(directory=ROOT / "frontend/dist", html=True), name="workspace"

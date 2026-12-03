@@ -57,6 +57,9 @@ import { Dialog } from "./Dialog";
 import { Signal } from "./Signal";
 import { lazy, Suspense } from "react";
 import { initialLanguage, languages, translate, type Language } from "./i18n";
+const Assistant = lazy(() =>
+  import("./Assistant").then((m) => ({ default: m.Assistant })),
+);
 const UserGuide = lazy(() => import("./UserGuide"));
 const PreviewView = lazy(() =>
   import("./Preview").then((m) => ({ default: m.PreviewView })),
@@ -85,10 +88,12 @@ function App() {
       localStorage.getItem("origin") || "General Business",
     ),
     [editBase, base] = useState<DS | null>(null);
+  const [previous, remember] = useState<DS | null>(null);
   const file = useRef<HTMLInputElement>(null),
     drag = useRef<number | null>(null);
   const t: Translate = (key) => translate(lang, key);
   function change(next: DS) {
+    remember(null);
     store(next);
     localStorage.setItem("datamock", JSON.stringify(next));
     error("");
@@ -229,6 +234,16 @@ function App() {
                 </button>
               );
             })}
+            <button
+              disabled={!ds}
+              onClick={() => {
+                modal("assistant");
+                drawer(false);
+              }}
+            >
+              <SquareTerminal size={17} />
+              {t("AI Assistant")}
+            </button>
           </nav>
           <div className="sideRule" />
           <div className="navLabel">{t("TEMPLATE LIBRARY")}</div>
@@ -680,6 +695,21 @@ function App() {
           close={() => modal("")}
           t={t}
         />
+      )}
+      {dialog === "assistant" && ds && (
+        <Suspense fallback={<p role="status">{t("Loading…")}</p>}>
+          <Assistant
+            ds={ds}
+            lang={lang}
+            t={t}
+            close={() => modal("")}
+            apply={(next) => {
+              change(next);
+              remember(ds);
+            }}
+            undo={previous ? () => change(previous) : undefined}
+          />
+        </Suspense>
       )}
       {dialog === "guide" && (
         <Dialog

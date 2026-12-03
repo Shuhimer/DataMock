@@ -44,3 +44,7 @@ The preview shows 100 rows by default, up to 1,000 or the requested row count, w
 - CSV, TSV, and XLSX accept a custom null representation. JSON and Parquet retain native nulls. JSON Lines writes one object per line.
 - Decimal values are rounded to the configured precision. Parquet stores them as fixed-point decimals. Formula and distribution calculations use double-precision floating point.
 - During generation, you can check row count, progress, elapsed time, and rows per second. Cancel an active job or download and delete its completed file.
+
+## AI Assistant and external clients
+
+Open **AI Assistant** and describe the change you want. Review the before/after values and candidate sample, then apply the proposal. Export the reviewed schema from **Generate & Export**. Reopen the assistant to undo its latest change before making another edit. **Connect an MCP client** shows the current endpoint and a copyable Codex configuration. The server operator configures the model and integration token separately.

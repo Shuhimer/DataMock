@@ -28,7 +28,7 @@ echarts.use([
   CanvasRenderer,
 ]);
 import { api, type DS, type Preview, type Translate } from "./model";
-function Chart({ data, ds, t }: { data: Preview; ds: DS; t: Translate }) {
+export function Chart({ data, ds, t }: { data: Preview; ds: DS; t: Translate }) {
   const numeric = ds.columns
     .filter((c) => ["Integer", "Float", "Decimal"].includes(c.type))
     .map((c) => c.name);

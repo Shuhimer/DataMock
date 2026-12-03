@@ -70,3 +70,7 @@ API 문서는 `/docs`, OpenAPI 명세는 `/openapi.json`, 스키마 계약은 `/
 | `docs/`, `.github/workflows/` | 사용·개발 문서, 측정 결과, CI |
 
 [사용 가이드](docs/ko/user-guide.md) · [아키텍처](docs/ko/architecture.md) · [개발 가이드](docs/ko/development.md) · [성능 측정](docs/ko/benchmark.md)
+
+## AI 어시스턴트 및 MCP
+
+OpenAI 호환 모델을 연결하면 자연어로 스키마를 제안받고 샘플 확인 후 적용할 수 있습니다. Codex 등 외부 클라이언트는 별도의 모델 설정 없이 토큰 인증을 거쳐 `/api/mcp`에서 미리보기와 파일 작업을 수행합니다. [연결 설정 및 도구 목록 (영어)](docs/integrations.md)

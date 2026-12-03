@@ -7,6 +7,7 @@ Keep the offline synthetic test data generator small and self-contained. The GUI
 - `backend/app/main.py` serves the API and static files.
 - `schema.py` and `catalog.py` define the contract, default parameters, and compatible rules.
 - `expressions.py`, `engine.py`, `exporter.py`, and `jobs.py` handle formulas, data pages, streaming output, and job state.
+- `operations.py` shares generation operations across REST, the schema assistant, and the MCP server. Keep model calls in `assistant.py` and require explicit GUI approval before applying a proposal.
 - `frontend/src/main.tsx` opens the workspace. Editors, Preview, and Export implement the three workflows.
 - Store versioned JSON templates in `templates/` and small test inputs in `harness/fixtures/`.
 - Use `scripts/harness.py` for setup, execution, and verification. Keep outputs in `.artifacts/`.
