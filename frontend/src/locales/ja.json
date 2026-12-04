@@ -239,5 +239,13 @@
   "Set DATAMOCK_MCP_TOKEN on the server to enable MCP.": "サーバーで DATAMOCK_MCP_TOKEN を設定すると MCP が有効になります。",
   "Select and copy the configuration above.": "上の設定を選択してコピーしてください。",
   "Copied": "コピー済み",
-  "Copy configuration": "設定をコピー"
+  "Copy configuration": "設定をコピー",
+  "Private workspace": "社内ワークスペース",
+  "All departments": "すべての部署",
+  "Parent department": "上位部署",
+  "Department filter": "部署フィルター",
+  "Search users": "ユーザー検索",
+  "Selected user": "選択したユーザー",
+  "No selection": "選択なし",
+  "Save workspace": "ワークスペースを保存"
 }

@@ -47,10 +47,23 @@ export type Catalog = {
   types: Record<string, string[]>;
   rules: Record<string, Record<string, any>>;
 };
+let subject: string | undefined;
+export function bindSession(id?: string) {
+  subject =
+    id &&
+    Array.from(new TextEncoder().encode(id), (byte) =>
+      byte.toString(16).padStart(2, "0"),
+    ).join("");
+}
 export async function api(path: string, body?: unknown, method?: string) {
   const res = await fetch("/api/v1/" + path, {
     method: method ?? (body ? "POST" : "GET"),
-    headers: { "Content-Type": "application/json" },
+    headers: {
+      "Content-Type": "application/json",
+      ...(subject && path !== "session"
+        ? { "X-DataMock-Subject": subject }
+        : {}),
+    },
     body: body ? JSON.stringify(body) : undefined,
   });
   const value = await res.json();

@@ -118,3 +118,7 @@ Copy `.env.example` to `.env` to configure Compose. Defaults are port 8000 on th
 | `docs/`, `.github/workflows/` | Guides, measurements, and CI |
 
 [User guide](docs/user-guide.md) · [Architecture](docs/architecture.md) · [Development](docs/development.md) · [Benchmarks](docs/benchmark.md)
+
+## Private deployments
+
+Connect an existing SSO, organizational directory, and workspace database from a private Python entry point. The public image and frontend can be reused across deployments. [Private deployments](docs/private-deployment.md)

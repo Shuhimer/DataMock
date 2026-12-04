@@ -13,9 +13,16 @@ export default defineConfig({
     },
     viewport: { width: 1440, height: 1000 },
   },
-  webServer: {
-    command: `../.venv/bin/python -m uvicorn backend.app.main:app --app-dir .. --port ${port}`,
-    url: baseURL + "/api/v1/health",
-    reuseExistingServer: true,
-  },
+  webServer: [
+    {
+      command: `../.venv/bin/python -m uvicorn backend.app.main:app --app-dir .. --port ${port}`,
+      url: baseURL + "/api/v1/health",
+      reuseExistingServer: true,
+    },
+    {
+      command: `../.venv/bin/python -m uvicorn backend.tests.private_host:browser_host --factory --app-dir .. --port ${port + 1}`,
+      url: `http://127.0.0.1:${port + 1}/api/v1/health`,
+      reuseExistingServer: false,
+    },
+  ],
 });

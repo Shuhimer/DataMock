@@ -48,3 +48,7 @@ The preview shows 100 rows by default, up to 1,000 or the requested row count, w
 ## AI Assistant and external clients
 
 Open **AI Assistant** and describe the change you want. Review the before/after values and candidate sample, then apply the proposal. Export the reviewed schema from **Generate & Export**. Reopen the assistant to undo its latest change before making another edit. **Connect an MCP client** shows the current endpoint and a copyable Codex configuration. The server operator configures the model and integration token separately.
+
+## Private workspace
+
+Open **Private workspace** to browse departments and select a person for the export. With workspace storage enabled, choose **Save workspace** before closing the tab. Your saved settings load the next time you sign in.

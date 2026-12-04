@@ -2,17 +2,21 @@ import { useEffect, useState } from "react";
 import { Download, FileOutput, Play, Trash2 } from "lucide-react";
 import { api, type DS, type Translate } from "./model";
 export function ExportView({
+  selected,
+  jobKey,
   ds,
   set,
   t,
 }: {
+  selected: string | null;
+  jobKey: string;
   ds: DS;
   set: (d: DS) => void;
   t: Translate;
 }) {
   const o = ds.export,
     edit = (k: string, v: any) => set({ ...ds, export: { ...o, [k]: v } });
-  const [id, identify] = useState(sessionStorage.getItem("job") || ""),
+  const [id, identify] = useState(sessionStorage.getItem(jobKey) || ""),
     [job, status] = useState<any>(null),
     [err, error] = useState(""),
     [busy, wait] = useState(false);
@@ -30,7 +34,7 @@ export function ExportView({
       } catch (e) {
         if (live) {
           error(String(e));
-          sessionStorage.removeItem("job");
+          sessionStorage.removeItem(jobKey);
           identify("");
         }
       }
@@ -45,8 +49,13 @@ export function ExportView({
     error("");
     wait(true);
     try {
-      const r = await api("jobs", ds);
-      sessionStorage.setItem("job", r.id);
+      const r = await api(
+        selected
+          ? "jobs?" + new URLSearchParams({ selected_user: selected })
+          : "jobs",
+        ds,
+      );
+      sessionStorage.setItem(jobKey, r.id);
       status(null);
       identify(r.id);
     } catch (e) {
@@ -170,7 +179,7 @@ export function ExportView({
                   onClick={async () => {
                     try {
                       await api("jobs/" + id, undefined, "DELETE");
-                      sessionStorage.removeItem("job");
+                      sessionStorage.removeItem(jobKey);
                       identify("");
                       status(null);
                     } catch (e) {

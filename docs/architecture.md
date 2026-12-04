@@ -36,3 +36,14 @@ Jobs progress from Pending to Running and then Completed, Failed, or Cancelled. 
 | /jobs/{id} | GET, DELETE | Query status or delete a finished job and its file |
 | /jobs/{id}/cancel | POST | Request cancellation |
 | /jobs/{id}/download | GET | Download the finished file |
+
+## Private hosts
+
+The app factory wires optional identity, directory, and workspace adapters into request handlers. Every host owns its job registry. Private browser jobs carry the authenticated owner's ID and optional organizational metadata. The generation engine receives only the dataset schema. The shared frontend reads capabilities from the session endpoint. [Private host setup and adapter contracts](private-deployment.md)
+
+| Path under `/api/v1` | Method | Purpose |
+|---|---|---|
+| /session | GET | Identify the current user and available private features |
+| /directory/departments | GET | List visible children of a department |
+| /directory | GET | Search visible users by query and department ID |
+| /workspace | GET, PUT | Load or save the owner's versioned workspace |

@@ -1,5 +1,5 @@
 import asyncio
-from contextlib import asynccontextmanager, suppress
+from contextlib import AsyncExitStack, asynccontextmanager, suppress
 from fastapi import APIRouter, FastAPI, HTTPException, Query, Request, Depends
 from fastapi.responses import StreamingResponse
 from starlette.background import BackgroundTask
@@ -11,11 +11,21 @@ from . import operations
 from .assistant import router as assistant_router
 from .mcp_server import create_server, MCPTransport, token_valid
 from .schema import Dataset
-from .jobs import ROOT, jobs
+from .jobs import ROOT, Jobs, jobs as default_jobs
+from .deployment import (
+    Directory,
+    Identity,
+    WorkspaceStore,
+    Person,
+    actor,
+    check_selection,
+    router as deployment_router,
+)
 
 
 @asynccontextmanager
 async def lifespan(app):
+    jobs = app.state.jobs
     jobs.cleanup(startup=True)
 
     async def sweep():
@@ -25,8 +35,11 @@ async def lifespan(app):
 
     task = asyncio.create_task(sweep())
     try:
-        server = create_server()
-        async with server.session_manager.run():
+        server = create_server(jobs)
+        async with AsyncExitStack() as resources:
+            if app.state.adapter_lifespan is not None:
+                await resources.enter_async_context(app.state.adapter_lifespan(app))
+            await resources.enter_async_context(server.session_manager.run())
             app.state.mcp_manager = server.session_manager
             yield
     finally:
@@ -35,11 +48,9 @@ async def lifespan(app):
             await task
 
 
-app = FastAPI(title="DataMock", version="1.0.0", lifespan=lifespan)
 api = APIRouter(prefix="/api/v1")
 
 
-@api.get("/health")
 def health():
     return {"status": "ok"}
 
@@ -90,51 +101,69 @@ def statistics(ds: Dataset, limit: int = Query(100, ge=1, le=1000)):
 
 
 @api.post("/jobs", status_code=202)
-def start(ds: Dataset):
+async def start(
+    ds: Dataset,
+    request: Request,
+    selected_user: str | None = Query(None, min_length=1, max_length=256),
+    user: Person = Depends(actor),
+):
+    await check_selection(request, user, selected_user)
     try:
-        return {"id": jobs.start(ds)}
+        return {
+            "id": request.app.state.jobs.start(
+                ds, owner=user.id, selected_user=selected_user
+            )
+        }
     except RuntimeError as exc:
         raise HTTPException(429, str(exc))
     except ValueError as exc:
         raise HTTPException(422, str(exc))
 
 
-def existing(key):
+def existing(request, key):
     try:
-        return jobs.state(key)
+        return request.app.state.jobs.state(key)
     except KeyError:
         raise HTTPException(404, "Unknown or expired job")
 
 
-def authorize_job(key: str, request: Request):
+async def authorize_job(key: str, request: Request):
+    jobs = request.app.state.jobs
     try:
-        protected = jobs.is_integration_job(key)
+        protected, owner = jobs.access(key)
     except KeyError:
         raise HTTPException(404, "Unknown or expired job")
+    if not protected:
+        user = await actor(request)
+        if owner != user.id:
+            raise HTTPException(404, "Unknown or expired job")
     if protected and not token_valid(request.headers.get("authorization", "")):
         raise HTTPException(
             401, "Bearer token required", headers={"WWW-Authenticate": "Bearer"}
         )
 
 
-@api.get("/jobs/{key}", dependencies=[Depends(authorize_job)])
-def status(key: str):
-    return existing(key)
+job_routes = APIRouter(prefix="/api/v1")
 
 
-@api.post("/jobs/{key}/cancel", dependencies=[Depends(authorize_job)])
-def cancel(key: str):
+@job_routes.get("/jobs/{key}", dependencies=[Depends(authorize_job)])
+def status(key: str, request: Request):
+    return existing(request, key)
+
+
+@job_routes.post("/jobs/{key}/cancel", dependencies=[Depends(authorize_job)])
+def cancel(key: str, request: Request):
     try:
-        jobs.cancel(key)
+        request.app.state.jobs.cancel(key)
     except KeyError:
         raise HTTPException(404, "Unknown or expired job")
-    return existing(key)
+    return existing(request, key)
 
 
-@api.get("/jobs/{key}/download", dependencies=[Depends(authorize_job)])
-def download(key: str):
+@job_routes.get("/jobs/{key}/download", dependencies=[Depends(authorize_job)])
+def download(key: str, request: Request):
     try:
-        filename, stream = jobs.open_result(key)
+        filename, stream = request.app.state.jobs.open_result(key)
     except (KeyError, FileNotFoundError):
         raise HTTPException(404, "Unknown or expired file")
     except ValueError as exc:
@@ -152,10 +181,10 @@ def download(key: str):
     )
 
 
-@api.delete("/jobs/{key}", dependencies=[Depends(authorize_job)])
-def delete(key: str):
+@job_routes.delete("/jobs/{key}", dependencies=[Depends(authorize_job)])
+def delete(key: str, request: Request):
     try:
-        jobs.delete(key)
+        request.app.state.jobs.delete(key)
     except KeyError:
         raise HTTPException(404, "Unknown or expired job")
     except ValueError as exc:
@@ -164,11 +193,47 @@ def delete(key: str):
 
 
 api.include_router(assistant_router)
-app.include_router(api)
-app.router.routes.append(
-    Route("/api/mcp", MCPTransport(), methods=["GET", "POST", "DELETE"])
-)
-if (ROOT / "frontend/dist").is_dir():
-    app.mount(
-        "/", StaticFiles(directory=ROOT / "frontend/dist", html=True), name="workspace"
+api.include_router(deployment_router)
+
+
+def create_app(
+    *,
+    identity: Identity | None = None,
+    directory: Directory | None = None,
+    workspaces: WorkspaceStore | None = None,
+    job_manager: Jobs | None = None,
+    adapter_lifespan=None,
+):
+    if identity is None and (directory is not None or workspaces is not None):
+        raise ValueError("Private adapters require an identity provider")
+    app = FastAPI(title="DataMock", version="1.0.0", lifespan=lifespan)
+    if identity is not None:
+
+        @app.middleware("http")
+        async def private_cache_policy(request, call_next):
+            response = await call_next(request)
+            if request.url.path.startswith("/api/"):
+                response.headers["Cache-Control"] = "no-store"
+            return response
+
+    app.state.adapter_lifespan = adapter_lifespan
+    app.state.identity = identity
+    app.state.directory = directory
+    app.state.workspaces = workspaces
+    app.state.jobs = job_manager if job_manager is not None else Jobs()
+    app.add_api_route("/api/v1/health", health, methods=["GET"])
+    app.include_router(api, dependencies=[Depends(actor)])
+    app.include_router(job_routes)
+    app.router.routes.append(
+        Route("/api/mcp", MCPTransport(), methods=["GET", "POST", "DELETE"])
     )
+    if (ROOT / "frontend/dist").is_dir():
+        app.mount(
+            "/",
+            StaticFiles(directory=ROOT / "frontend/dist", html=True),
+            name="workspace",
+        )
+    return app
+
+
+app = create_app(job_manager=default_jobs)

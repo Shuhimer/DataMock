@@ -66,10 +66,17 @@ const PreviewView = lazy(() =>
 );
 import { ExportView } from "./Export";
 import "./style.css";
+import { WorkspaceDialog, type Session } from "./Deployment";
+import { bindSession } from "./model";
 type Template = { group: string; schema: DS };
 const groups = ["General Business", "Data Analysis", "Manufacturing"];
 const groupIcons = [BriefcaseBusiness, BarChart3, Factory];
-function App() {
+function App({ session }: { session: Session }) {
+  const [selected, select] = useState<string | null>(null);
+  const [revision, setRevision] = useState(0);
+  const privateMode = !!session.user;
+  const draft = privateMode ? null : localStorage;
+
   const [ds, store] = useState<DS | null>(null),
     [catalog, metadata] = useState<Catalog>({ types: {}, rules: {} }),
     [library, templates] = useState<Template[]>([]),
@@ -84,9 +91,7 @@ function App() {
     [search, query] = useState(""),
     [valid, validation] = useState(false),
     [rowMenu, menu] = useState<number | null>(null),
-    [origin, source] = useState(
-      localStorage.getItem("origin") || "General Business",
-    ),
+    [origin, source] = useState(draft?.getItem("origin") || "General Business"),
     [editBase, base] = useState<DS | null>(null);
   const [previous, remember] = useState<DS | null>(null);
   const file = useRef<HTMLInputElement>(null),
@@ -95,20 +100,25 @@ function App() {
   function change(next: DS) {
     remember(null);
     store(next);
-    localStorage.setItem("datamock", JSON.stringify(next));
+    draft?.setItem("datamock", JSON.stringify(next));
     error("");
   }
   function useTemplate(v: Template) {
     change(structuredClone(v.schema));
     source(v.group);
-    localStorage.setItem("origin", v.group);
+    draft?.setItem("origin", v.group);
     modal("");
     page(0);
     drawer(false);
   }
   useEffect(() => {
-    Promise.all([api("templates"), api("types"), api("generators")])
-      .then(([list, types, rules]) => {
+    Promise.all([
+      api("templates"),
+      api("types"),
+      api("generators"),
+      session.workspaces ? api("workspace") : null,
+    ])
+      .then(([list, types, rules, saved]) => {
         templates(list);
         metadata({ types, rules });
         let initial = list.find(
@@ -116,9 +126,15 @@ function App() {
         ).schema;
         try {
           initial = dataset.parse(
-            JSON.parse(localStorage.getItem("datamock") || "null"),
+            JSON.parse(draft?.getItem("datamock") || "null"),
           );
         } catch {}
+        if (saved) {
+          initial = dataset.parse(saved.dataset);
+          select(saved.selected_user);
+          setRevision(saved.revision);
+          source("Custom");
+        }
         store(initial);
       })
       .catch((e) => error(String(e)));
@@ -244,6 +260,18 @@ function App() {
               <SquareTerminal size={17} />
               {t("AI Assistant")}
             </button>
+            {(session.directory || session.workspaces) && (
+              <button
+                disabled={!ds}
+                onClick={() => {
+                  modal("workspace");
+                  drawer(false);
+                }}
+              >
+                <Users size={17} />
+                {t("Private workspace")}
+              </button>
+            )}
           </nav>
           <div className="sideRule" />
           <div className="navLabel">{t("TEMPLATE LIBRARY")}</div>
@@ -655,7 +683,13 @@ function App() {
                   <PreviewView ds={ds} t={t} />
                 </Suspense>
               ) : (
-                <ExportView ds={ds} set={change} t={t} />
+                <ExportView
+                  selected={selected}
+                  jobKey={session.user ? "job:" + session.user.id : "job"}
+                  ds={ds}
+                  set={change}
+                  t={t}
+                />
               )}
               <div className="disclosure">
                 <button className="textBtn" onClick={() => modal("guide")}>
@@ -688,7 +722,7 @@ function App() {
           commit={(next) => {
             if (editBase.name === "Untitled dataset" && idx === null) {
               source("Custom");
-              localStorage.setItem("origin", "Custom");
+              draft?.setItem("origin", "Custom");
             }
             change(next);
           }}
@@ -696,9 +730,27 @@ function App() {
           t={t}
         />
       )}
+      {dialog === "workspace" && ds && (
+        <WorkspaceDialog
+          session={session}
+          selected={selected}
+          select={select}
+          close={() => modal("")}
+          t={t}
+          save={async () => {
+            const saved = await api(
+              "workspace",
+              { dataset: ds, selected_user: selected, revision },
+              "PUT",
+            );
+            setRevision(saved.revision);
+          }}
+        />
+      )}
       {dialog === "assistant" && ds && (
         <Suspense fallback={<p role="status">{t("Loading…")}</p>}>
           <Assistant
+            privateMode={privateMode}
             ds={ds}
             lang={lang}
             t={t}
@@ -788,4 +840,43 @@ function App() {
     </div>
   );
 }
-createRoot(document.getElementById("root")!).render(<App />);
+function SessionGate() {
+  const [session, setSession] = useState<Session>();
+  const [error, setError] = useState("");
+  useEffect(() => {
+    let current: Session | undefined;
+    let sequence = 0;
+    async function refresh() {
+      const version = ++sequence;
+      try {
+        const next: Session = await api("session");
+        if (version !== sequence) return;
+        if (current && current.user?.id !== next.user?.id) {
+          location.reload();
+          return;
+        }
+        bindSession(next.user?.id);
+        current = next;
+        setSession(next);
+        setError("");
+      } catch (e) {
+        if (version === sequence) {
+          setSession(undefined);
+          setError(String(e));
+        }
+      }
+    }
+    refresh();
+    window.addEventListener("focus", refresh);
+    return () => {
+      sequence++;
+      window.removeEventListener("focus", refresh);
+    };
+  }, []);
+  return session ? (
+    <App session={session} />
+  ) : (
+    <p role="status">{error || translate(initialLanguage(), "Loading…")}</p>
+  );
+}
+createRoot(document.getElementById("root")!).render(<SessionGate />);

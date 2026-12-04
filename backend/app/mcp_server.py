@@ -11,7 +11,7 @@ from starlette.datastructures import Headers
 from starlette.responses import JSONResponse
 
 from . import operations
-from .jobs import jobs
+from .jobs import Jobs
 from .schema import Dataset
 
 
@@ -39,13 +39,13 @@ class MCPTransport:
         await response(scope, receive, send)
 
 
-def integration_state(job_id: str):
+def integration_state(jobs: Jobs, job_id: str):
     if not jobs.is_integration_job(job_id):
         raise ValueError("Unknown integration job")
     return jobs.state(job_id)
 
 
-def create_server():
+def create_server(jobs: Jobs):
     server = FastMCP("DataMock", stateless_http=True, json_response=True)
 
     @server.tool()
@@ -84,19 +84,19 @@ def create_server():
     @server.tool()
     def get_export_status(job_id: str) -> dict[str, Any]:
         """Read job status, row count, elapsed time and throughput."""
-        return integration_state(job_id)
+        return integration_state(jobs, job_id)
 
     @server.tool()
     def cancel_export(job_id: str) -> dict[str, Any]:
         """Request cancellation of an integration job."""
-        integration_state(job_id)
+        integration_state(jobs, job_id)
         jobs.cancel(job_id)
         return jobs.state(job_id)
 
     @server.tool()
     def get_download_info(job_id: str) -> dict[str, Any]:
         """Get the completed export path relative to the service origin. Send the same Bearer header."""
-        state = integration_state(job_id)
+        state = integration_state(jobs, job_id)
         if state["status"] != "Completed":
             raise ValueError("File is not ready")
         return {

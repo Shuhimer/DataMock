@@ -39,6 +39,7 @@ function changes(before: DS, after: DS) {
 }
 
 export function Assistant({
+  privateMode,
   ds,
   lang,
   t,
@@ -46,6 +47,7 @@ export function Assistant({
   apply,
   undo,
 }: {
+  privateMode: boolean;
   ds: DS;
   lang: Language;
   t: Translate;
@@ -104,7 +106,7 @@ export function Assistant({
   function accept() {
     if (!review) return;
     try {
-      const stored = localStorage.getItem("datamock");
+      const stored = !privateMode && localStorage.getItem("datamock");
       if (
         changes(review.original, ds).length ||
         (stored &&

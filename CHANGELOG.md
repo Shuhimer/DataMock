@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Support private identity, organizational directory, and per-user workspace storage adapters through an app factory.
+
 - Add an optional model-assisted schema editor with proposal review, generated previews, and undo.
 - Expose templates, validation, previews, and export jobs to authenticated MCP clients.
 

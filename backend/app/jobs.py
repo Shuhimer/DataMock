@@ -14,11 +14,12 @@ TTL = int(os.getenv("DATAMOCK_TTL", "3600"))
 
 
 class Jobs:
-    def __init__(self):
+    def __init__(self, files=FILES):
+        self.files = files
         self.pool = ThreadPoolExecutor(max_workers=MAX_JOBS)
         self.lock = Lock()
         self.items = {}
-        FILES.mkdir(parents=True, exist_ok=True)
+        self.files.mkdir(parents=True, exist_ok=True)
 
     def cleanup(self, startup=False):
         with self.lock:
@@ -28,17 +29,17 @@ class Jobs:
                     j["path"].unlink(missing_ok=True)
                     del self.items[key]
             if startup:
-                for p in FILES.iterdir():
+                for p in self.files.iterdir():
                     if p.is_file() and (
                         p.suffix == ".part" or now - p.stat().st_mtime > TTL
                     ):
                         p.unlink(missing_ok=True)
             known = {j["path"] for j in self.items.values()}
-            for p in FILES.glob("*.ready"):
+            for p in self.files.glob("*.ready"):
                 if p not in known and now - p.stat().st_mtime > TTL:
                     p.unlink(missing_ok=True)
 
-    def start(self, ds, request_id=None):
+    def start(self, ds, request_id=None, *, owner="local", selected_user=None):
         export_check(ds)
         fingerprint = (
             hashlib.sha256(ds.model_dump_json().encode()).hexdigest()
@@ -63,6 +64,8 @@ class Jobs:
             job = dict(
                 id=key,
                 request_id=request_id,
+                owner=owner,
+                selected_user=selected_user,
                 fingerprint=fingerprint,
                 status="Pending",
                 completed=0,
@@ -71,7 +74,7 @@ class Jobs:
                 end=None,
                 error=None,
                 event=Event(),
-                path=FILES / (key + ".ready"),
+                path=self.files / (key + ".ready"),
                 filename=ds.export.filename + "." + EXT[ds.export.format],
             )
             self.items[key] = job
@@ -109,6 +112,11 @@ class Jobs:
         with self.lock:
             return bool(self.items[key]["request_id"])
 
+    def access(self, key):
+        with self.lock:
+            job = self.items[key]
+            return bool(job["request_id"]), job["owner"]
+
     def state(self, key):
         with self.lock:
             j = self.items[key]
@@ -118,6 +126,7 @@ class Jobs:
                     k: j[k]
                     for k in ("id", "status", "completed", "total", "error", "filename")
                 },
+                **({"selected_user": j["selected_user"]} if j["selected_user"] else {}),
                 "elapsed": elapsed,
                 "rate": j["completed"] / elapsed,
             }

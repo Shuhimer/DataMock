@@ -239,5 +239,13 @@
   "Set DATAMOCK_MCP_TOKEN on the server to enable MCP.": "서버에 DATAMOCK_MCP_TOKEN을 설정하면 MCP를 사용할 수 있습니다.",
   "Select and copy the configuration above.": "위 설정을 선택하여 복사하세요.",
   "Copied": "복사됨",
-  "Copy configuration": "설정 복사"
+  "Copy configuration": "설정 복사",
+  "Private workspace": "사내 워크스페이스",
+  "All departments": "전체 부서",
+  "Parent department": "상위 부서",
+  "Department filter": "부서 필터",
+  "Search users": "사용자 검색",
+  "Selected user": "선택한 사용자",
+  "No selection": "선택 안 함",
+  "Save workspace": "워크스페이스 저장"
 }
