@@ -12,6 +12,28 @@ ART = ROOT / ".artifacts"
 npm = shutil.which("npm") or "npm"
 
 
+def find_chromium():
+    """Return a usable Chromium executable, or None to let Playwright manage it."""
+    if os.getenv("CHROMIUM_PATH"):
+        return os.environ["CHROMIUM_PATH"]
+    for name in ("chromium", "chromium-browser"):
+        if shutil.which(name):
+            return shutil.which(name)
+    # A preinstalled Playwright browser cache (e.g. a CI image) may hold a
+    # different revision than the pinned Playwright expects; use the newest one.
+    base = os.getenv("PLAYWRIGHT_BROWSERS_PATH")
+    if base and base != "0":
+        found = []
+        for pattern in ("chromium-*/chrome-linux*/chrome", "chromium-*/chrome-win*/chrome.exe"):
+            for exe in Path(base).glob(pattern):
+                rev = exe.relative_to(base).parts[0].split("-")[-1]
+                if rev.isdigit() and os.access(exe, os.X_OK):
+                    found.append((int(rev), str(exe)))
+        if found:
+            return max(found)[1]
+    return None
+
+
 def run(*args, cwd=ROOT, env=None):
     print("+", " ".join(map(str, args)), flush=True)
     subprocess.run(list(map(str, args)), cwd=cwd, env=env, check=True)
@@ -32,7 +54,7 @@ def main():
         run(PY, "-m", "pip", "install", "-r", ROOT / "backend/requirements.lock")
         run(npm, "ci", cwd=FRONT)
         run(npm, "run", "build", cwd=FRONT)
-        if not shutil.which("chromium") and not os.getenv("CHROMIUM_PATH"):
+        if not find_chromium():
             run(npm, "exec", "--", "playwright", "install", "chromium", cwd=FRONT)
     elif a.action == "doctor":
         print(
@@ -43,9 +65,7 @@ def main():
             "\nDocker",
             shutil.which("docker"),
             "\nChromium",
-            os.getenv("CHROMIUM_PATH")
-            or shutil.which("chromium")
-            or "Playwright-managed",
+            find_chromium() or "Playwright-managed",
         )
         run(
             PY,
@@ -74,8 +94,9 @@ def main():
         if a.target in ("frontend", "full"):
             run(npm, "run", "build", cwd=FRONT)
             env = os.environ.copy()
-            if shutil.which("chromium"):
-                env.setdefault("CHROMIUM_PATH", shutil.which("chromium"))
+            chromium = find_chromium()
+            if chromium:
+                env["CHROMIUM_PATH"] = chromium
             run(npm, "test", cwd=FRONT, env=env)
     elif a.action == "smoke":
         run(PY, ROOT / "scripts/smoke.py")

@@ -18,13 +18,12 @@ Run the harness from the project root. Browser tests use the production frontend
 
 For frontend development, run FastAPI and start `npm run dev` from `frontend/`. Vite proxies API requests to port 8000. Verify the final production build served by FastAPI.
 
-On Linux, the harness detects system Chromium. Set `CHROMIUM_PATH` to select another executable. GitHub Actions installs the required browser system dependencies. Screenshots and Playwright results go in `.artifacts/`. The workflow runs CI on pushes and pull requests.
+On Linux, the harness detects system Chromium, then the newest Chromium under `PLAYWRIGHT_BROWSERS_PATH`, and only downloads a browser when neither exists. Set `CHROMIUM_PATH` to select another executable. GitHub Actions installs the required browser system dependencies. Screenshots and Playwright results go in `.artifacts/`. The workflow runs CI on pushes and pull requests.
 
-For a managed build proxy, pass the public CA certificate bundle as a BuildKit secret:
+For a managed build proxy, point `DATAMOCK_BUILD_CA` at the public CA certificate bundle. Compose passes it to the build as a BuildKit secret. Without it, Compose passes an empty placeholder that the build ignores:
 
 ```sh
-docker build --secret id=build_ca,src=/etc/ssl/certs/ca-certificates.crt -t data-mock-datamock .
-docker compose up -d --no-build --wait
+DATAMOCK_BUILD_CA=/etc/ssl/certs/ca-certificates.crt docker compose up -d --build --wait
 ```
 
 Retaining all CSV and Parquet benchmark outputs requires several GB. Keep generated files and logs out of source control.

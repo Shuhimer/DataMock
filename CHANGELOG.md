@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- Pass an optional build CA bundle (`DATAMOCK_BUILD_CA`) through Docker Compose so builds behind TLS-intercepting proxies succeed.
+- Let the harness use a preinstalled Playwright Chromium from `PLAYWRIGHT_BROWSERS_PATH` instead of downloading one.
+
 - Support private identity, organizational directory, and per-user workspace storage adapters through an app factory.
 
 - Add an optional model-assisted schema editor with proposal review, generated previews, and undo.

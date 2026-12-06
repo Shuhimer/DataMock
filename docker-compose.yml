@@ -1,6 +1,9 @@
 services:
   datamock:
-    build: .
+    build:
+      context: .
+      secrets:
+        - build_ca
     ports:
       - "127.0.0.1:${DATAMOCK_PORT:-8000}:8000"
     environment:
@@ -15,3 +18,8 @@ services:
       - outputs:/opt/datamock/.artifacts
 volumes:
   outputs:
+secrets:
+  # Optional CA bundle for builds behind a TLS-intercepting proxy. The default
+  # is an empty file, which the Dockerfile ignores.
+  build_ca:
+    file: ${DATAMOCK_BUILD_CA:-./docker/no-build-ca.pem}
