@@ -142,3 +142,31 @@ for (const [locale, lang, guide, section] of [
     });
   });
 }
+
+test("filtered statistics and mobile editor fit", async ({ page }) => {
+  await page.goto("/");
+  await page.getByRole("button", { name: "Data Preview", exact: true }).click();
+  await page.getByLabel("Filter employee_id").fill("EMP-00007");
+  await page.getByLabel("Statistics scope").selectOption("filtered");
+  await expect(page.getByText("Statistics and charts use the filtered sample rows.")).toBeVisible();
+  await expect(page.locator(".metrics").getByText("count 1", { exact: true })).toBeVisible();
+  await page.setViewportSize({ width: 360, height: 740 });
+  await page.getByLabel("Open navigation").click();
+  await page.getByRole("button", { name: "Schema Designer", exact: true }).click();
+  await page.getByRole("button", { name: "salary", exact: true }).click();
+  const fits = await page.locator("dialog .formGrid").evaluate(el => el.scrollWidth <= el.clientWidth);
+  expect(fits).toBeTruthy();
+  await page.getByLabel("Outlier percentage (0–100)").fill("5");
+  await page.getByRole("button", { name: "Apply changes" }).click();
+  await expect(page.locator("dialog")).toHaveCount(0);
+});
+
+test("distribution preview handles changing rules and all-null samples", async ({ page }) => {
+  await page.goto("/");
+  await page.getByRole("button", { name: "salary", exact: true }).click();
+  await expect(page.getByRole("img", { name: "Histogram of generated sample" })).toBeVisible();
+  await page.getByLabel("Generator", { exact: true }).selectOption("Uniform");
+  await expect(page.getByRole("img", { name: "Histogram of generated sample" })).toBeVisible();
+  await page.getByLabel("Null percentage (0–100)").fill("100");
+  await expect(page.getByText("No numeric values in sample.")).toBeVisible();
+});

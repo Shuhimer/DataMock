@@ -13,9 +13,10 @@ export function Dialog({
 }) {
   const ref = useRef<HTMLDialogElement>(null);
   useEffect(() => {
+    const previous = document.activeElement as HTMLElement | null;
     const el = ref.current!;
     el.showModal();
-    return () => el.close();
+    return () => { el.close(); previous?.focus(); };
   }, []);
   return (
     <dialog

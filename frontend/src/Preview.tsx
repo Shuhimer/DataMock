@@ -28,7 +28,7 @@ echarts.use([
   CanvasRenderer,
 ]);
 import { api, type DS, type Preview, type Translate } from "./model";
-export function Chart({ data, ds, t }: { data: Preview; ds: DS; t: Translate }) {
+export function Chart({ data, ds, t, filtered = false }: { data: Preview; ds: DS; t: Translate; filtered?: boolean }) {
   const numeric = ds.columns
     .filter((c) => ["Integer", "Float", "Decimal"].includes(c.type))
     .map((c) => c.name);
@@ -123,6 +123,7 @@ export function Chart({ data, ds, t }: { data: Preview; ds: DS; t: Translate }) 
         </h2>
       </header>
       <div className="pad">
+        <p>{t(filtered ? "Statistics and charts use the filtered sample rows." : "Statistics and charts use all sample rows, including rows hidden by filters.")}</p>
         <div className="toolbar">
           <select
             aria-label={t("Statistics column")}
@@ -220,6 +221,7 @@ export function Chart({ data, ds, t }: { data: Preview; ds: DS; t: Translate }) 
 const emptyRows: Preview["rows"] = [];
 
 export function PreviewView({ ds, t }: { ds: DS; t: Translate }) {
+  const [filtered, setFiltered] = useState(false);
   const [result, set] = useState<Preview | null>(null),
     [limit, count] = useState(100),
     [tick, refresh] = useState(0),
@@ -271,6 +273,7 @@ export function PreviewView({ ds, t }: { ds: DS; t: Translate }) {
     overscan: 8,
   });
   const items = virt.getVirtualItems();
+  const hasFilters = table.getState().columnFilters.length > 0;
   return (
     <>
       <section className="panel">
@@ -303,7 +306,7 @@ export function PreviewView({ ds, t }: { ds: DS; t: Translate }) {
             {t("Generating sample…")}
           </p>
         )}
-        <div ref={parent} className="scrollGrid">
+        <div ref={parent} className="scrollGrid" style={{height: Math.min(360, Math.max(120, rows.length * 34 + 90))}}>
           <table className="sample">
             <thead>
               {table.getHeaderGroups().map((g) => (
@@ -364,13 +367,47 @@ export function PreviewView({ ds, t }: { ds: DS; t: Translate }) {
           </table>
         </div>
         <div className="panelFoot">
-          {rows.length.toLocaleString()}{" "}
+          {hasFilters && <button onClick={() => table.resetColumnFilters()}>{t("Clear filters")}</button>}
+          {rows.length.toLocaleString()} / {(result?.rows.length ?? 0).toLocaleString()}{" "}
           {t(
             "sample rows · Highlighted cells indicate missing values or injected outliers.",
           )}
         </div>
       </section>
-      {result && <Chart data={result} ds={ds} t={t} />}
+      {result && <>
+        <label className="pad">{t("Statistics scope")}
+          <select value={filtered ? "filtered" : "all"} onChange={e => setFiltered(e.target.value === "filtered")}>
+            <option value="all">{t("All sample rows")}</option><option value="filtered">{t("Filtered rows")}</option>
+          </select>
+        </label>
+        {filtered && !rows.length ? <p role="status">{t("No matching rows")}</p> :
+          <Chart data={filtered ? filteredPreview(result, rows.map(row => row.index), ds) : result} ds={ds} t={t} filtered={filtered} />}
+      </>}
     </>
   );
+}
+
+function filteredPreview(result: Preview, indices: number[], ds: DS): Preview {
+  const rows = indices.map(index => result.rows[index]);
+  const statistics: Record<string, any> = {};
+  for (const column of ds.columns) {
+    const values = rows.map(row => row[column.name]).filter(value => value != null);
+    const item: Record<string, any> = { count: values.length, null_count: rows.length - values.length, unique: new Set(values).size };
+    if (["Integer", "Float", "Decimal"].includes(column.type) && values.length) {
+      const sorted = values.map(Number).sort((a, b) => a - b);
+      const mean = sorted.reduce((sum, value) => sum + value, 0) / sorted.length;
+      const quantile = (q: number) => sorted[Math.floor((sorted.length - 1) * q + 0.5)];
+      const middle = Math.floor(sorted.length / 2);
+      Object.assign(item, { mean, sd: Math.sqrt(sorted.reduce((sum, value) => sum + (value - mean) ** 2, 0) / sorted.length),
+        min: sorted[0], max: sorted[sorted.length - 1],
+        median: sorted.length % 2 ? sorted[middle] : (sorted[middle - 1] + sorted[middle]) / 2,
+        q1: quantile(0.25), q3: quantile(0.75) });
+    } else {
+      const frequency: Record<string, number> = Object.create(null);
+      values.forEach(value => { const key = String(value); frequency[key] = (frequency[key] || 0) + 1; });
+      item.frequency = frequency;
+    }
+    statistics[column.name] = item;
+  }
+  return { rows, outliers: indices.map(index => result.outliers[index]), statistics };
 }

@@ -167,6 +167,17 @@ function App({ session }: { session: Session }) {
     window.addEventListener("click", close);
     return () => window.removeEventListener("click", close);
   }, [rowMenu]);
+  useEffect(() => {
+    if (!mobile) return;
+    const close = (event: KeyboardEvent) => {
+      if (event.key === "Escape") {
+        drawer(false);
+        document.querySelector<HTMLButtonElement>(".mobileBtn")?.focus();
+      }
+    };
+    window.addEventListener("keydown", close);
+    return () => window.removeEventListener("keydown", close);
+  }, [mobile]);
   const names = [
     t("Schema Designer"),
     t("Data Preview"),

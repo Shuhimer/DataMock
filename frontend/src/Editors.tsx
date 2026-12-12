@@ -1,6 +1,7 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Dialog } from "./Dialog";
 import { api, type DS, type Col, type Catalog, type Translate } from "./model";
+const distributions = new Set(["Uniform", "Normal", "Lognormal", "Exponential", "Poisson", "Binomial", "Bernoulli", "Beta", "Gamma", "Weibull", "Triangular"]);
 export function Editor({
   ds,
   index,
@@ -20,6 +21,23 @@ export function Editor({
     [err, error] = useState(""),
     [busy, wait] = useState(false);
   const c = index === null ? null : draft.columns[index];
+  const [sample, setSample] = useState<number[]>([]);
+  const [sampleError, setSampleError] = useState(false);
+  const [sampleLoading, setSampleLoading] = useState(false);
+  useEffect(() => {
+    if (!c || !distributions.has(c.rule)) { setSample([]); setSampleLoading(false); return; }
+    let active = true;
+    setSample([]);
+    setSampleError(false);
+    setSampleLoading(true);
+    const timer = setTimeout(() => {
+      api("preview?limit=250", draft).then(result => {
+        if (active) setSample(result.rows.map((row: Record<string, unknown>) => row[c.name])
+          .filter((value: unknown): value is number => typeof value === "number" && Number.isFinite(value)));
+      }).catch(() => { if (active) setSampleError(true); }).finally(() => { if (active) setSampleLoading(false); });
+    }, 350);
+    return () => { active = false; clearTimeout(timer); };
+  }, [draft, index]);
   const update = (key: string, val: any) => set({ ...draft, [key]: val });
   const edit = (patch: Partial<Col>) => {
     if (index !== null)
@@ -68,14 +86,31 @@ export function Editor({
   const setRule = (rule: string, type = c?.type) =>
     edit({ type, rule, params: structuredClone(catalog.rules[rule]) });
   async function apply() {
-    wait(true);
     error("");
+    if ([draft.duplicate_ratio, ...(c ? [c.null_ratio, c.outlier_ratio] : [])].some(v => !Number.isFinite(v) || v < 0 || v > 1)) {
+      error(t("Percentages must be between 0 and 100."));
+      return;
+    }
+    wait(true);
     try {
       const result = await api("validate", draft);
       commit(result.schema);
       close();
     } catch (e) {
-      error(String(e));
+      const message = String(e);
+      const known = ["must be positive", "low must be below high", "minimum exceeds maximum", "Duplicate column names", "Invalid formula syntax", "Circular reference", "unique conflicts with duplicate rows", "unique conflicts with null/outlier ratios"];
+      const match = known.find(part => message.includes(part));
+      if (match) {
+        error(t(match) + " (" + message + ")");
+        return;
+      }
+      if (message.includes("greater than 0") || message.includes("greater than or equal to 0")) {
+        error(t("Check that numeric values meet the required minimum.") + " " + message);
+      } else if (message.includes("less than or equal to")) {
+        error(t("Check that numeric values meet the required maximum.") + " " + message);
+      } else {
+        error(message);
+      }
     } finally {
       wait(false);
     }
@@ -161,19 +196,20 @@ export function Editor({
                   min, max, sqrt, coalesce, add_seconds
                 </small>
               )}
+              {distributions.has(c.rule) && <DistributionSample values={sample} error={sampleError} loading={sampleLoading} t={t} />}
               <h3 className="span2">{t("Data quality")}</h3>
               {field(
-                t("Null ratio (0–1)"),
-                c.null_ratio,
-                (v) => edit({ null_ratio: Number(v) }),
+                t("Null percentage (0–100)"),
+                Number((c.null_ratio * 100).toFixed(8)),
+                (v) => edit({ null_ratio: Number(v) / 100 }),
                 "number",
               )}
               {["Integer", "Float", "Decimal"].includes(c.type) && (
                 <>
                   {field(
-                    t("Outlier ratio (0–1)"),
-                    c.outlier_ratio,
-                    (v) => edit({ outlier_ratio: Number(v) }),
+                    t("Outlier percentage (0–100)"),
+                    Number((c.outlier_ratio * 100).toFixed(8)),
+                    (v) => edit({ outlier_ratio: Number(v) / 100 }),
                     "number",
                   )}
                   {field(
@@ -238,9 +274,9 @@ export function Editor({
                 (v) => update("locale", v),
               )}
               {field(
-                t("Duplicate row ratio (0–1)"),
-                draft.duplicate_ratio,
-                (v) => update("duplicate_ratio", Number(v)),
+                t("Duplicate row percentage (0–100)"),
+                Number((draft.duplicate_ratio * 100).toFixed(8)),
+                (v) => update("duplicate_ratio", Number(v) / 100),
                 "number",
               )}
               <label className="check">
@@ -266,4 +302,22 @@ export function Editor({
       </form>
     </Dialog>
   );
+}
+
+function DistributionSample({ values, error, loading, t }: { values: number[]; error: boolean; loading: boolean; t: Translate }) {
+  if (error) return <p className="span2" role="status">{t("Sample unavailable. Check the dataset settings.")}</p>;
+  if (loading) return <p className="span2" role="status">{t("Generating sample…")}</p>;
+  if (!values.length) return <p className="span2" role="status">{t("No numeric values in sample.")}</p>;
+  const min = Math.min(...values), max = Math.max(...values);
+  const width = (max - min || 1) / 12;
+  const bins = Array.from({ length: 12 }, () => 0);
+  values.forEach(value => bins[Math.min(11, Math.floor((value - min) / width))]++);
+  const peak = Math.max(...bins);
+  return <div className="span2 distributionSample">
+    <span>{t("Distribution preview")} · {values.length} {t("rows")}</span>
+    <div className="distributionBars" role="img" aria-label={t("Histogram of generated sample")}>
+      {bins.map((count, i) => <div key={i} style={{ height: (100 * count / peak) + "%" }} title={String(count)} />)}
+    </div>
+    <small>{min.toLocaleString()} – {max.toLocaleString()}</small>
+  </div>;
 }

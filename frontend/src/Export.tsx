@@ -146,6 +146,8 @@ export function ExportView({
             <b>
               {t(job.status)} · {Math.round((job.completed / job.total) * 100)}%
             </b>
+            {job.filename && <p>{t("Generated file")}: {job.filename}</p>}
+            <p>{t("Changes to settings require generating a new file.")}</p>
             <progress value={job.completed} max={job.total} />
             <p>
               {job.completed.toLocaleString()} / {job.total.toLocaleString()}{" "}
