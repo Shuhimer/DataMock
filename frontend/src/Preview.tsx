@@ -376,7 +376,7 @@ export function PreviewView({ ds, t }: { ds: DS; t: Translate }) {
       </section>
       {result && <>
         <label className="pad">{t("Statistics scope")}
-          <select value={filtered ? "filtered" : "all"} onChange={e => setFiltered(e.target.value === "filtered")}>
+          <select aria-label={t("Statistics scope")} value={filtered ? "filtered" : "all"} onChange={e => setFiltered(e.target.value === "filtered")}>
             <option value="all">{t("All sample rows")}</option><option value="filtered">{t("Filtered rows")}</option>
           </select>
         </label>

@@ -170,3 +170,20 @@ test("distribution preview handles changing rules and all-null samples", async (
   await page.getByLabel("Null percentage (0–100)").fill("100");
   await expect(page.getByText("No numeric values in sample.")).toBeVisible();
 });
+
+for (const locale of [
+  { lang: "en", percent: "Outlier percentage (0–100)", preview: "Distribution preview", scope: "Statistics scope" },
+  { lang: "ko", percent: "이상치 비율 (0–100%)", preview: "분포 미리보기", scope: "통계 기준" },
+  { lang: "ja", percent: "外れ値の割合 (0–100%)", preview: "分布プレビュー", scope: "統計の対象" },
+]) {
+  test("distribution and statistics controls in " + locale.lang, async ({ page }) => {
+    await page.goto("/");
+    await page.getByLabel("Language", { exact: true }).selectOption(locale.lang);
+    await page.getByRole("button", { name: "salary", exact: true }).click();
+    await expect(page.getByLabel(locale.percent)).toBeVisible();
+    await expect(page.getByText(locale.preview, { exact: false })).toBeVisible();
+    await page.keyboard.press("Escape");
+    await page.getByRole("button", { name: locale.lang === "en" ? "Preview" : locale.lang === "ko" ? "미리보기" : "プレビュー", exact: true }).click();
+    await expect(page.getByLabel(locale.scope, { exact: true })).toBeVisible();
+  });
+}
