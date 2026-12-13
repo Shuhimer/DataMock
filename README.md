@@ -1,10 +1,10 @@
 # DataMock
 
-English · [한국어](README.ko.md) · [日本語](README.ja.md)
+[한국어](README.ko.md) · [日本語](README.ja.md)
 
 DataMock is a local synthetic data generator for developers and data teams. Use it to test an ETL pipeline with missing values, check whether a validator catches outliers, or load-test an import with millions of rows. You define the schema in a browser and can repeat the test with the same seed. Generation runs offline and requires no account.
 
-[Run with Docker](#run-with-docker) · [Architecture](#how-it-works) · [User guide](docs/user-guide.md) · [Benchmarks](docs/benchmark.md)
+[Installation](#run-with-docker) · [Architecture](docs/architecture.md) · [User guide](docs/user-guide.md) · [한국어 사용 가이드](docs/ko/user-guide.md) · [Benchmarks](docs/benchmark.md)
 
 ![DataMock Schema Designer showing the Process Measurement template with 12 columns, 1,000 rows, seed 42, and per-column generation rules.](docs/images/schema-designer.png)
 
@@ -27,7 +27,7 @@ The **Process Measurement** template illustrates how columns can depend on one a
 
 ## How it works
 
-One Docker container serves the React interface and runs a single FastAPI process. Preview and export use the same generation engine, so the sample matches the first logical rows of the downloaded dataset.
+One Docker container serves the React interface and runs a single FastAPI process. Preview and export use the same generation engine, and seeded logical pages.
 
 ```mermaid
 flowchart TD
@@ -47,7 +47,7 @@ flowchart TD
     Writer --> File["Local file available for download"]
 ```
 
-The engine resolves column dependencies before generating values. Each column has its own random stream. The browser polls export progress and can cancel a running job. Job state lives in memory, so restarting the server invalidates earlier job IDs. [Architecture and API details](docs/architecture.md)
+With row shuffling disabled, the preview matches the beginning of the export. The engine resolves column dependencies before generating values. Each column has its own random stream. The browser polls export progress and can cancel a running job. Job state lives in memory, so restarting the server invalidates earlier job IDs. [Architecture and API details](docs/architecture.md)
 
 ## AI Assistant and MCP
 
@@ -55,13 +55,20 @@ Describe a dataset in **AI Assistant** to review a schema diff and a generated p
 
 ## Run with Docker
 
-Install Docker Desktop or Docker Engine with Compose. From the project directory, run:
+Install Git and Docker Desktop or Docker Engine with the Compose plugin. Clone the repository and start the application:
+
+```sh
+git clone https://github.com/Shuhimer/DataMock.git
+cd DataMock
+```
+
+Run:
 
 ```sh
 docker compose up -d --build --wait
 ```
 
-Open **http://localhost:8000**. The first build needs internet access. Use `docker compose down` to stop the application and `docker compose up -d` to start it again.
+Open **http://localhost:8000**. The first build downloads dependencies and needs internet access. The running application generates data offline. Use `docker compose down` to stop the application and `docker compose up -d` to start it again.
 
 To transfer a built image to an offline machine, use `docker save` and `docker load`. If you have the Linux/AMD64 image archive tagged `data-mock-datamock`, run:
 
@@ -77,7 +84,7 @@ Open the same address and press Ctrl+C in the terminal to stop the container. Do
 1. Choose **Manufacturing → Process Measurement**.
 2. Open **Edit settings** and choose the row count, random seed, and data locale.
 3. Click a column name to configure its generator, distribution parameters, formula, or null ratio. Select **Apply changes**.
-4. Open **Data Preview** to sort and filter the sample and inspect its distribution.
+4. Open **Data Preview** to sort and filter the sample and inspect its distribution and choose whether statistics cover all sampled rows or filtered rows.
 5. Under **Generate & Export**, choose a format, click **Generate file**, then **Download file**.
 6. Use **Save schema** to keep the settings as JSON. Use **Import schema** to reproduce the dataset.
 

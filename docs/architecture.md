@@ -4,13 +4,15 @@ English · [한국어](ko/architecture.md)
 
 FastAPI validates requests with Pydantic and sends the schema to the generation engine. The engine produces pages in dependency order for either sample analysis or a streaming file writer. A bounded thread pool handles file jobs. One server process holds the job registry in memory.
 
+The browser can compute statistics for the filtered sample, while the server returns statistics for the full sample. Filtering does not alter the export schema.
+
 ## Schema contract
 
 The Dataset model in `backend/app/schema.py` defines version 1 JSON. It includes the name, description, row count, seed, data locale, columns, generator parameters, quality rules, and export settings. Validation derives dependencies from expressions and references. The API supplies generator defaults and the list of rules for each type. The frontend validates imports on the server and reads the normalized response with Zod.
 
 ## Reproducibility
 
-NumPy generators use the dataset seed, a hash of the column name, and a fixed logical page number. Each page contains up to 1,024 rows. Faker also receives a column- and page-specific seed. With identical settings and engine and dependency versions, a preview matches the first logical rows of an export. Adding an independent column preserves the others' random streams. File buffers and Parquet row groups can vary independently of logical pages. Compression and file metadata can change the resulting bytes.
+NumPy generators use the dataset seed, a hash of the column name, and a fixed logical page number. Each page contains up to 1,024 rows. Faker also receives a column- and page-specific seed. With identical settings and engine and dependency versions, a preview matches the first logical rows of an export when row shuffling is disabled. Adding an independent column preserves the others' random streams. File buffers and Parquet row groups can vary independently of logical pages. Compression and file metadata can change the resulting bytes.
 
 ## Generation order
 

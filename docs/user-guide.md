@@ -13,13 +13,13 @@ The language selector changes the interface and this guide. Choose **Edit settin
 - A sequence uses a starting value and step. Prefix/suffix identifiers use a padded counter starting at one.
 - In a pattern, `#` generates a digit and `?` generates a letter. The random string generator accepts a length.
 - Enter enumeration values and their weights one per line. Weights must be nonnegative and have a positive sum. The engine normalizes them.
-- Choose a distribution and set its parameters. For a normal distribution, use the mean and standard deviation. For a beta distribution, use α and β. Optional minimum and maximum bounds clip samples, so values can accumulate at the boundaries.
+- Choose a distribution and set its parameters. Its sample histogram updates as you edit. Null, outlier, and duplicate row percentages are entered from 0 to 100. For a normal distribution, use the mean and standard deviation. For a beta distribution, use α and β. Optional minimum and maximum bounds clip samples, so values can accumulate at the boundaries.
 - Unique values are available for sequences, prefixed counters, UUIDs, enumerations sampled without replacement, and random integers with a sufficiently large range. Uniqueness conflicts with null injection, outlier injection, and duplicate rows.
 - Generated email addresses and URLs use example.com. Synthetic names, addresses, or phone numbers may coincide with real information.
 
 ## Model related columns
 
-In **Manufacturing → Process Measurement**, select `temperature`, choose **Normal**, and set a mean of 180 and a standard deviation of 4. An **Outlier ratio** of 0.02 gives each value a 2% chance of receiving an outlier adjustment. With the formula `temperature * 0.1 + pressure * 0.3`, the thickness column inherits the effect of temperature outliers. To model a measurement fault confined to thickness, set the outlier ratio on thickness instead.
+In **Manufacturing → Process Measurement**, select `temperature`, choose **Normal**, and set a mean of 180 and a standard deviation of 4. An **Outlier percentage** of 2 gives each value a 2% chance of receiving an outlier adjustment. With the formula `temperature * 0.1 + pressure * 0.3`, the thickness column inherits the effect of temperature outliers. To model a measurement fault confined to thickness, set the outlier ratio on thickness instead.
 
 | Calculation | Expression |
 |---|---|
@@ -34,7 +34,7 @@ Functions include `abs`, `round`, `min`, `max`, `sqrt`, `add_seconds`, and `coal
 
 ## Inspect the sample
 
-The preview shows 100 rows by default, up to 1,000 or the requested row count, whichever is smaller. Use column headers to sort and filters to narrow the table. Statistics and charts describe the entire preview sample before filtering. Standard deviation uses the population convention (ddof = 0). Box plot whiskers show the sample minimum and maximum. Category charts show the 30 most frequent values. A date or time column enables a time series. Two numeric columns enable a scatter plot.
+The preview shows 100 rows by default, up to 1,000 or the requested row count, whichever is smaller. Use column headers to sort and filters to narrow the table. Choose **Statistics scope** to show statistics and charts for all sample rows or only filtered rows. The table count shows matching rows and total sampled rows. Standard deviation uses the population convention (ddof = 0). Box plot whiskers show the sample minimum and maximum. Category charts show the 30 most frequent values. A date or time column enables a time series. Two numeric columns enable a scatter plot.
 
 ## Export files
 
@@ -43,7 +43,7 @@ The preview shows 100 rows by default, up to 1,000 or the requested row count, w
 - Date and datetime patterns use Python's strftime syntax. For example, `%Y/%m/%d` gives year/month/day. Parquet preserves typed dates and times.
 - CSV, TSV, and XLSX accept a custom null representation. JSON and Parquet retain native nulls. JSON Lines writes one object per line.
 - Decimal values are rounded to the configured precision. Parquet stores them as fixed-point decimals. Formula and distribution calculations use double-precision floating point.
-- During generation, you can check row count, progress, elapsed time, and rows per second. Cancel an active job or download and delete its completed file.
+- During generation, you can check row count, progress, elapsed time, and rows per second. The completed job retains its generated filename. Generate a new file after changing export settings. Cancel an active job or download and delete its completed file.
 
 ## AI Assistant and external clients
 
