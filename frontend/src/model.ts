@@ -15,6 +15,7 @@ export const column = z.object({
 });
 export const dataset = z.object({
   schema_version: z.literal(1),
+  text_engine: z.enum(["classic-v1", "vector-v2"]).optional(),
   name: z.string(),
   description: z.string().default(""),
   rows: z.number().int().positive(),

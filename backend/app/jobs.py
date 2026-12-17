@@ -89,7 +89,11 @@ class Jobs:
     def start(self, ds, request_id=None, *, owner="local", selected_user=None):
         export_check(ds)
         fingerprint = (
-            hashlib.sha256(ds.model_dump_json().encode()).hexdigest()
+            hashlib.sha256(
+                ds.model_dump_json(
+                    exclude={"text_engine"} if ds.text_engine == "classic-v1" else None
+                ).encode()
+            ).hexdigest()
             if request_id
             else None
         )

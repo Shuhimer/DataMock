@@ -1,5 +1,6 @@
 {
   "schema_version": 1,
+  "text_engine": "vector-v2",
   "name": "Employee",
   "description": "Synthetic employee profiles for workforce analytics and HR system testing.",
   "rows": 1000,

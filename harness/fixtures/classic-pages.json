@@ -1,0 +1,116 @@
+{
+  "en_US": [
+    {
+      "employee_id": "EMP-01023",
+      "full_name": "Maurice Price",
+      "email": "nguyenrebecca@example.com",
+      "department": "People",
+      "job_title": "Retail manager",
+      "salary": 75842.72,
+      "hire_date": "2024-05-04",
+      "is_active": true,
+      "pattern": "dd-2271",
+      "random": "VnPUEdialbwP"
+    },
+    {
+      "employee_id": "EMP-01024",
+      "full_name": "Michael Miller",
+      "email": "roberta81@example.com",
+      "department": "Engineering",
+      "job_title": "Web designer",
+      "salary": 102425.27,
+      "hire_date": "2024-12-02",
+      "is_active": true,
+      "pattern": "pX-0451",
+      "random": "nbwUnYTNJLsd"
+    },
+    {
+      "employee_id": "EMP-01025",
+      "full_name": "Heather Richardson",
+      "email": "shaneedwards@example.com",
+      "department": "Operations",
+      "job_title": "Engineer, mining",
+      "salary": 66945.65,
+      "hire_date": "2025-01-31",
+      "is_active": true,
+      "pattern": "Nn-5171",
+      "random": "mRoYjpcYwbja"
+    }
+  ],
+  "ko_KR": [
+    {
+      "employee_id": "EMP-01023",
+      "full_name": "김시우",
+      "email": "ijieun@example.com",
+      "department": "인사",
+      "job_title": "기타 문리/기술 및 예능 강사",
+      "salary": 75842.72,
+      "hire_date": "2024-05-04",
+      "is_active": true,
+      "pattern": "dd-2271",
+      "random": "VnPUEdialbwP"
+    },
+    {
+      "employee_id": "EMP-01024",
+      "full_name": "이하은",
+      "email": "jihyeon81@example.com",
+      "department": "개발",
+      "job_title": "승강기 설치 및 정비원",
+      "salary": 102425.27,
+      "hire_date": "2024-12-02",
+      "is_active": true,
+      "pattern": "pX-0451",
+      "random": "nbwUnYTNJLsd"
+    },
+    {
+      "employee_id": "EMP-01025",
+      "full_name": "이아름",
+      "email": "hyeonui@example.com",
+      "department": "생산",
+      "job_title": "냉/난방 관련 설비 조작원",
+      "salary": 66945.65,
+      "hire_date": "2025-01-31",
+      "is_active": true,
+      "pattern": "Nn-5171",
+      "random": "mRoYjpcYwbja"
+    }
+  ],
+  "ja_JP": [
+    {
+      "employee_id": "EMP-01023",
+      "full_name": "山崎 明美",
+      "email": "atsushisasaki@example.com",
+      "department": "人事",
+      "job_title": "お笑い芸人",
+      "salary": 75842.72,
+      "hire_date": "2024-05-04",
+      "is_active": true,
+      "pattern": "dd-2271",
+      "random": "VnPUEdialbwP"
+    },
+    {
+      "employee_id": "EMP-01024",
+      "full_name": "藤田 学",
+      "email": "ryosuketakahashi@example.com",
+      "department": "開発",
+      "job_title": "占い師",
+      "salary": 102425.27,
+      "hire_date": "2024-12-02",
+      "is_active": true,
+      "pattern": "pX-0451",
+      "random": "nbwUnYTNJLsd"
+    },
+    {
+      "employee_id": "EMP-01025",
+      "full_name": "中村 春香",
+      "email": "ryoheiyamada@example.com",
+      "department": "製造",
+      "job_title": "調理師",
+      "salary": 66945.65,
+      "hire_date": "2025-01-31",
+      "is_active": true,
+      "pattern": "Nn-5171",
+      "random": "mRoYjpcYwbja"
+    }
+  ]
+}

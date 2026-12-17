@@ -273,6 +273,13 @@ export function Editor({
                 ["en_US", "ko_KR", "ja_JP"],
                 (v) => update("locale", v),
               )}
+              {select(
+                t("Text engine"),
+                draft.text_engine ?? "classic-v1",
+                ["classic-v1", "vector-v2"],
+                (v) => update("text_engine", v),
+              )}
+              <small>{t("Changing the text engine changes seeded text values.")}</small>
               {field(
                 t("Duplicate row percentage (0–100)"),
                 Number((draft.duplicate_ratio * 100).toFixed(8)),

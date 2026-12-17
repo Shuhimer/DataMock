@@ -8,6 +8,7 @@ from functools import lru_cache
 import numpy as np
 import polars as pl
 from faker import Faker
+from .text_engine import vector_text, DEPARTMENTS
 from .catalog import NUMERIC, PROVIDERS
 from .expressions import Expression
 from .schema import integer_range, ordered
@@ -109,12 +110,7 @@ def values(c, rng, fake, start, n, prior, expr, seed):
             "Email": lambda: fake.user_name() + "@example.com",
             "URL": lambda: "https://example.com/" + fake.slug(),
             "Product Name": lambda: fake.word() + " " + fake.word(),
-            "Department": lambda: fake.random_element(
-                {
-                    "ko_KR": ("생산", "개발", "영업", "인사"),
-                    "ja_JP": ("製造", "開発", "営業", "人事"),
-                }.get(fake.locales[0], ("Operations", "Engineering", "Sales", "People"))
-            ),
+            "Department": lambda: fake.random_element(DEPARTMENTS[fake.locales[0]]),
         }
         provider = methods[t] if t in methods else getattr(fake, PROVIDERS[t])
         return [provider() for _ in ids]
@@ -184,9 +180,15 @@ def pages(ds, limit=None):
             if fake:
                 fake.seed_instance(seed ^ stable(str(page)))
             try:
-                raw = values(
-                    c, rng, fake, start, n, data, expressions.get(c.name), seed
+                raw = (
+                    vector_text(c, ds.locale, rng, n)
+                    if ds.text_engine == "vector-v2"
+                    else None
                 )
+                if raw is None:
+                    raw = values(
+                        c, rng, fake, start, n, data, expressions.get(c.name), seed
+                    )
                 if c.type in NUMERIC and not any(v is None for v in raw):
                     nums = np.asarray(raw, dtype=float)
                     if c.minimum is not None or c.maximum is not None:

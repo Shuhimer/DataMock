@@ -1,4 +1,6 @@
 {
+  "Text engine": "텍스트 생성 엔진",
+  "Changing the text engine changes seeded text values.": "엔진을 바꾸면 같은 시드에서도 텍스트 값이 달라집니다.",
   "Not enough disk space. Delete old exports or reduce the row count.": "디스크 공간이 부족합니다. 이전 파일을 삭제하거나 행 수를 줄이세요.",
   "String": "문자열",
   "Integer": "정수",

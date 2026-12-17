@@ -149,6 +149,7 @@ class Export(Model):
 
 class Dataset(Model):
     schema_version: Literal[1] = 1
+    text_engine: Literal["classic-v1", "vector-v2"] = "classic-v1"
     name: str = Field(min_length=1, max_length=100)
     description: str = Field("", max_length=1000)
     rows: int = Field(1000, ge=1, le=int(os.getenv("DATAMOCK_MAX_ROWS", "10000000")))
