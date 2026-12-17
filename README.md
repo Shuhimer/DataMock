@@ -47,7 +47,7 @@ flowchart TD
     Writer --> File["Local file available for download"]
 ```
 
-With row shuffling disabled, the preview matches the beginning of the export. The engine resolves column dependencies before generating values. Each column has its own random stream. The browser polls export progress and can cancel a running job. Job state lives in memory, so restarting the server invalidates earlier job IDs. [Architecture and API details](docs/architecture.md)
+With row shuffling disabled, the preview matches the beginning of the export. The engine resolves column dependencies before generating values. Each column has its own random stream. The browser polls export progress and can cancel a running job. Completed exports survive a restart on the same volume until expiry. Interrupted jobs fail and can be submitted again. The Employee template uses the faster vector-v2 text engine. Older saved schemas retain classic-v1. [Architecture and API details](docs/architecture.md)
 
 ## AI Assistant and MCP
 

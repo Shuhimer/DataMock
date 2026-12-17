@@ -2,7 +2,9 @@
 
 English · [한국어](ko/roadmap.md) · [Detailed implementation plan](implementation-plan.md)
 
-This roadmap follows a review of the 1.0 code base in December 2026. Items are ordered by impact on users. Each item lists the evidence, the intended change, and how completion is verified. Completed items move to the changelog.
+All five items from the 1.0 review have been implemented. See the [changelog](../CHANGELOG.md) and [benchmarks](benchmark.md) for results and limitations. The review below records the original baseline.
+
+## Original review
 
 ## 1. Measure realistic templates
 

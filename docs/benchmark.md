@@ -26,3 +26,29 @@ python scripts/harness.py benchmark --all
 .venv/bin/python scripts/benchmark.py --all --format CSV
 .venv/bin/python scripts/benchmark.py --rows 100000 --columns 20 --format Parquet
 ```
+
+## Template and single-rule measurements
+
+Linux with a four-CPU quota, Python 3.12.14, Faker 40.63.0, NumPy 2.5.5, PyArrow 26.0.1, seed 42, en_US and 100,000 rows. Each case used one warm-up and three fresh measured processes through file close. The last three rows measure one column each. Pattern uses the original Faker path in both engines. IDs are prefixes of local JSON filenames.
+
+| Workload | Engine | Format | Median rows/s | Range rows/s | Median run ID |
+|---|---|---|---:|---:|---|
+| Employee | classic-v1 | CSV | 7,162 | 7,049–7,590 | `45f8adb60c` |
+| Employee | classic-v1 | Parquet | 7,573 | 7,405–7,609 | `8f70b0fc51` |
+| Customer | classic-v1 | CSV | 5,940 | 5,817–6,013 | `b6b053de83` |
+| Customer | classic-v1 | Parquet | 5,309 | 5,266–5,361 | `6294e8a529` |
+| Process Measurement | classic-v1 | CSV | 68,418 | 60,285–78,314 | `5ef4114c0e` |
+| Process Measurement | classic-v1 | Parquet | 87,337 | 83,141–89,985 | `fb7ecef380` |
+| Employee | vector-v2 | CSV | 94,072 | 90,883–99,778 | `b0fd4d456e` |
+| Employee | vector-v2 | Parquet | 181,197 | 153,373–210,424 | `7dcd56dc49` |
+| Name | vector-v2 | Parquet | 1,064,336 | 1,016,499–1,075,836 | `d11ec76fc9` |
+| Pattern | vector-v2 | Parquet | 158,290 | 148,660–161,029 | `59167302ab` |
+| String | vector-v2 | Parquet | 1,257,635 | 1,233,423–1,369,525 | `c48784dbbb` |
+
+`--all` runs four numeric sizes and three templates. Without a format override, numeric cases use Snappy Parquet and templates use both CSV and Snappy Parquet. Use `--keep` to retain files. Readback checks total rows, columns and values through row 1,025. Some runs overlapped development checks. Text distributions differ between engines and throughput depends on the template.
+
+```sh
+python scripts/harness.py benchmark --template Employee --format Parquet
+python scripts/harness.py benchmark --template Employee --text-engine classic-v1
+python scripts/harness.py benchmark --rule Name --text-engine vector-v2 --repeat 3
+```

@@ -49,3 +49,5 @@ MCP continues to use a separate shared service credential. Holders of the same t
 ## Upgrade rehearsal
 
 Run `python scripts/harness.py check full` against each candidate public revision. The suite exercises both the stock application and a separate private host using the same compiled UI. It tests account isolation, directory selection, optimistic concurrency, persistence across app instances, and owner-only job access. Run your internal adapter tests against the actual SSO gateway, organization directory, and database before promoting a new public revision.
+
+Use a separate protected output volume for each identity domain. Job records contain owner and selected-user IDs. Keep the volume outside the web root. Changing the identity provider requires a fresh volume if subject IDs can be reassigned. The private health endpoint returns null for `free_bytes`.

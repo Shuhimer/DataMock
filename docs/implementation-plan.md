@@ -2,7 +2,7 @@
 
 English · [한국어](ko/implementation-plan.md) · [Roadmap](roadmap.md)
 
-Proposed work based on `c8b05b3`. All five changes are pending. Each section is a separately reviewable change. Keep the standalone service offline, with one Uvicorn worker, one writable output volume per instance, and no required database.
+This is the original plan based on `c8b05b3`. See the [changelog](../CHANGELOG.md) and [measurements](benchmark.md) for all five outcomes. The implementation draws Faker dictionary components to limit repetition and retains the thread pool because the single-job target was met.
 
 | Order | Roadmap item | Dependency and decision |
 |---|---|---|

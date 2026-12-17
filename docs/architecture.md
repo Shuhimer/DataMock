@@ -2,7 +2,7 @@
 
 English · [한국어](ko/architecture.md)
 
-FastAPI validates requests with Pydantic and sends the schema to the generation engine. The engine produces pages in dependency order for either sample analysis or a streaming file writer. A bounded thread pool handles file jobs. One server process holds the job registry in memory.
+FastAPI validates requests with Pydantic and sends the schema to the generation engine. The engine produces pages in dependency order for either sample analysis or a streaming file writer. A bounded thread pool handles file jobs. One server process maintains an in-memory index of versioned JSON job records on the output volume.
 
 The browser can compute statistics for the filtered sample, while the server returns statistics for the full sample. Filtering does not alter the export schema.
 
@@ -27,7 +27,7 @@ The expression interpreter compiles allowlisted AST nodes for arithmetic, compar
 
 ## Jobs and API
 
-Jobs progress from Pending to Running and then Completed, Failed, or Cancelled. Writers rename finished files atomically and remove partial files on failure or cancellation. Workers check for cancellation at page boundaries. The client polls job status over HTTP. Restarting the server invalidates previous job IDs. Startup cleanup removes partial files, and a periodic sweep expires old files and job records. Run one Uvicorn worker.
+Jobs progress from Pending to Running and then Completed, Failed, or Cancelled. Writers rename finished files atomically and remove partial files on failure or cancellation. Workers check for cancellation at page boundaries. The client polls job status over HTTP. Startup restores unexpired completed jobs with matching file sizes, access mode, owner and MCP retry information. Interrupted jobs become Failed. Legacy files without metadata cannot be downloaded. Startup cleanup removes partial files, and a periodic sweep expires old files and job records. Run one Uvicorn worker.
 
 | Path under `/api/v1` | Method | Purpose |
 |---|---|---|
@@ -49,3 +49,7 @@ The app factory wires optional identity, directory, and workspace adapters into 
 | /directory/departments | GET | List visible children of a department |
 | /directory | GET | Search visible users by query and department ID |
 | /workspace | GET, PUT | Load or save the owner's versioned workspace |
+
+## Storage admission
+
+A lock protects the capacity check and job reservation. The estimate includes 64 KiB per export, 20% variable overhead, format-specific widths, bounded Faker samples and XLSX temporary space. It reserves uncompressed Parquet sizes and leaves 16 MiB free per volume. Written bytes reduce outstanding reservations. HTTP 507 carries `INSUFFICIENT_DISK_SPACE`. Health reports physical `free_bytes` before reservations, or null in private mode or on probe failure. If probing fails, submission continues with a server warning. External writers and variable formula lengths may still exhaust storage. Keep one instance per volume.

@@ -26,3 +26,29 @@ python scripts/harness.py benchmark --all
 .venv/bin/python scripts/benchmark.py --all --format CSV
 .venv/bin/python scripts/benchmark.py --rows 100000 --columns 20 --format Parquet
 ```
+
+## 템플릿 및 단일 규칙 측정
+
+Linux, CPU 할당량 4코어, Python 3.12.14, Faker 40.63.0, NumPy 2.5.5, PyArrow 26.0.1, 시드 42, en_US, 10만 행 기준입니다. 1회 예열 후 별도 프로세스 3회에서 파일 닫기까지 측정했습니다. 마지막 세 항목은 단일 컬럼입니다. Pattern은 두 엔진 모두 기존 Faker를 사용합니다. 각 결과의 ID는 로컬 JSON 파일명의 앞 10자리입니다.
+
+| 대상 | 엔진 | 형식 | 중앙값(행/초) | 범위(행/초) | 중앙값 실행 ID |
+|---|---|---|---:|---:|---|
+| Employee | classic-v1 | CSV | 7,162 | 7,049–7,590 | `45f8adb60c` |
+| Employee | classic-v1 | Parquet | 7,573 | 7,405–7,609 | `8f70b0fc51` |
+| Customer | classic-v1 | CSV | 5,940 | 5,817–6,013 | `b6b053de83` |
+| Customer | classic-v1 | Parquet | 5,309 | 5,266–5,361 | `6294e8a529` |
+| Process Measurement | classic-v1 | CSV | 68,418 | 60,285–78,314 | `5ef4114c0e` |
+| Process Measurement | classic-v1 | Parquet | 87,337 | 83,141–89,985 | `fb7ecef380` |
+| Employee | vector-v2 | CSV | 94,072 | 90,883–99,778 | `b0fd4d456e` |
+| Employee | vector-v2 | Parquet | 181,197 | 153,373–210,424 | `7dcd56dc49` |
+| Name | vector-v2 | Parquet | 1,064,336 | 1,016,499–1,075,836 | `d11ec76fc9` |
+| Pattern | vector-v2 | Parquet | 158,290 | 148,660–161,029 | `59167302ab` |
+| String | vector-v2 | Parquet | 1,257,635 | 1,233,423–1,369,525 | `c48784dbbb` |
+
+`--all`은 숫자형 4개 규모와 템플릿 3종을 실행합니다. 형식 미지정 시 숫자형은 Snappy Parquet, 템플릿은 CSV와 Snappy Parquet입니다. `--keep`으로 출력 파일을 유지할 수 있습니다. 전체 행 수, 컬럼과 처음 1,025행의 값을 확인합니다. 일부 측정은 개발 검증과 동시에 진행했습니다. 새 엔진의 값 분포는 기존과 다르며 템플릿별로 성능 차이가 있습니다.
+
+```sh
+python scripts/harness.py benchmark --template Employee --format Parquet
+python scripts/harness.py benchmark --template Employee --text-engine classic-v1
+python scripts/harness.py benchmark --rule Name --text-engine vector-v2 --repeat 3
+```

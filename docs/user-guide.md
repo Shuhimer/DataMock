@@ -52,3 +52,9 @@ Open **AI Assistant** and describe the change you want. Review the before/after 
 ## Private workspace
 
 Open **Private workspace** to browse departments and select a person for the export. With workspace storage enabled, choose **Save workspace** before closing the tab. Your saved settings load the next time you sign in.
+
+## Text engine and export recovery
+
+Choose **Edit settings → Text engine**. Employee uses `vector-v2`. It samples localized name components and job titles from Faker dictionaries, generates reserved email addresses and vectorizes random strings and departments. Name formatting, address identifiers, collision rates and dependent values can change. Pattern and unsupported providers retain their original algorithms. Old schemas without `text_engine` use `classic-v1`. Save a copy before switching, preview it and regenerate reference data. To reproduce older results, select classic-v1 with the original seed and library versions. Remove the field before opening a classic schema in an older release.
+
+Keep the output volume and job ID to download a completed export after a restart within the retention period. Submit interrupted exports again. If space is insufficient, delete unneeded results or reduce the row count. Compressed files may need less space than the estimate.
