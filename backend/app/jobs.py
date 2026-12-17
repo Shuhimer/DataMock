@@ -1,3 +1,6 @@
+import logging
+import re
+from .records import Record, persist
 import hashlib
 import os
 import time
@@ -19,25 +22,67 @@ class Jobs:
         self.pool = ThreadPoolExecutor(max_workers=MAX_JOBS)
         self.lock = Lock()
         self.items = {}
+        self.mode = "local"
         self.files.mkdir(parents=True, exist_ok=True)
+
+    def restore(self, now):
+        for path in self.files.iterdir():
+            if not re.fullmatch(r"[a-f0-9]{32}", path.stem):
+                continue
+            if path.suffix in (".part", ".tmp") and path.stem not in self.items:
+                path.unlink(missing_ok=True)
+        for path in self.files.glob("*.json"):
+            if not re.fullmatch(r"[a-f0-9]{32}", path.stem) or path.stem in self.items:
+                continue
+            ready = path.with_suffix(".ready")
+            try:
+                if path.is_symlink() or ready.is_symlink():
+                    raise ValueError("Unexpected link")
+                record = Record.model_validate_json(path.read_bytes())
+                if record.id != path.stem or record.mode != self.mode:
+                    raise ValueError("Mismatched job context")
+            except (ValueError, OSError):
+                logging.warning(
+                    "Ignoring invalid or incompatible job record %s", path.stem
+                )
+                if now - path.lstat().st_mtime > TTL:
+                    path.unlink(missing_ok=True)
+                continue
+            j = dict(record.model_dump(), event=Event(), path=ready)
+            if j["end"] is None or (
+                j["status"] == "Completed"
+                and (not ready.is_file() or ready.stat().st_size != j["size"])
+            ):
+                j.update(
+                    status="Failed",
+                    error="Export interrupted or file incomplete",
+                    end=now,
+                )
+                ready.unlink(missing_ok=True)
+                persist(j)
+            self.items[j["id"]] = j
 
     def cleanup(self, startup=False):
         with self.lock:
             now = time.time()
-            for key, j in list(self.items.items()):
-                if j["end"] and now - j["end"] > TTL:
-                    j["path"].unlink(missing_ok=True)
-                    del self.items[key]
             if startup:
-                for p in self.files.iterdir():
-                    if p.is_file() and (
-                        p.suffix == ".part" or now - p.stat().st_mtime > TTL
-                    ):
-                        p.unlink(missing_ok=True)
-            known = {j["path"] for j in self.items.values()}
+                self.restore(now)
+            for key, j in list(self.items.items()):
+                if j["end"] is not None and now - j["end"] > TTL:
+                    self.remove(key)
             for p in self.files.glob("*.ready"):
-                if p not in known and now - p.stat().st_mtime > TTL:
+                if (
+                    re.fullmatch(r"[a-f0-9]{32}", p.stem)
+                    and p.stem not in self.items
+                    and now - p.lstat().st_mtime > TTL
+                ):
                     p.unlink(missing_ok=True)
+
+    def remove(self, key):
+        path = self.items[key]["path"]
+        path.unlink(missing_ok=True)
+        path.with_suffix(".json").unlink(missing_ok=True)
+        del self.items[key]
 
     def start(self, ds, request_id=None, *, owner="local", selected_user=None):
         export_check(ds)
@@ -63,6 +108,9 @@ class Jobs:
             key = uuid.uuid4().hex
             job = dict(
                 id=key,
+                version=1,
+                mode=self.mode,
+                size=0,
                 request_id=request_id,
                 owner=owner,
                 selected_user=selected_user,
@@ -77,28 +125,36 @@ class Jobs:
                 path=self.files / (key + ".ready"),
                 filename=ds.export.filename + "." + EXT[ds.export.format],
             )
+            persist(job)
             self.items[key] = job
-        self.pool.submit(self.run, job, ds)
+            try:
+                self.pool.submit(self.run, job, ds)
+            except Exception:
+                self.remove(key)
+                raise
         return key
 
     def run(self, j, ds):
         part = j["path"].with_suffix(".part")
-        with self.lock:
-            j["status"] = "Running"
 
         def progress(count):
             with self.lock:
                 j["completed"] = count
 
         try:
+            with self.lock:
+                j["status"] = "Running"
+                persist(j)
             write_file(ds, part, progress, j["event"].is_set)
             with self.lock:
                 if j["event"].is_set():
                     raise InterruptedError()
+                size = part.stat().st_size
                 part.replace(j["path"])
-                j.update(status="Completed", end=time.time())
+                completed = dict(j, status="Completed", end=time.time(), size=size)
+                persist(completed)
+                j.update(completed)
         except Exception as exc:
-            part.unlink(missing_ok=True)
             with self.lock:
                 j.update(
                     status="Cancelled"
@@ -107,6 +163,13 @@ class Jobs:
                     error=str(exc),
                     end=time.time(),
                 )
+
+                try:
+                    part.unlink(missing_ok=True)
+                    j["path"].unlink(missing_ok=True)
+                    persist(j)
+                except OSError:
+                    logging.exception("Failed to finalize interrupted export")
 
     def is_integration_job(self, key):
         with self.lock:
@@ -147,8 +210,7 @@ class Jobs:
             j = self.items[key]
             if not j["end"]:
                 raise ValueError("Cancel the running job first")
-            j["path"].unlink(missing_ok=True)
-            del self.items[key]
+            self.remove(key)
 
 
 jobs = Jobs()

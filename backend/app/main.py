@@ -26,6 +26,7 @@ from .deployment import (
 @asynccontextmanager
 async def lifespan(app):
     jobs = app.state.jobs
+    jobs.mode = "private" if app.state.identity is not None else "local"
     jobs.cleanup(startup=True)
 
     async def sweep():
