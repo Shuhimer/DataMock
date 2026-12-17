@@ -16,14 +16,28 @@ jobs:
       - run: python scripts/harness.py check full
       - run: python scripts/harness.py smoke
       - run: python scripts/harness.py benchmark
+      - name: Upload benchmark results
+        uses: actions/upload-artifact@v4
+        with:
+          name: benchmark-results
+          # upload-artifact v4 otherwise skips the hidden .artifacts directory.
+          include-hidden-files: true
+          if-no-files-found: error
+          path: .artifacts/benchmark/*.json
       - run: docker compose up -d --build --wait
       - run: curl --fail http://localhost:8000/api/v1/health
       - if: always()
         run: docker compose down
-      - uses: actions/upload-artifact@v4
+      - name: Upload synthetic workspace screenshots
+        uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: verification
+          name: verification-screenshots
+          include-hidden-files: true
+          if-no-files-found: ignore
+          # Keep the allowlist to synthetic workspace screenshots, not account views.
           path: |
-            .artifacts/*.png
-            .artifacts/benchmark/*.json
+            .artifacts/designer.png
+            .artifacts/preview.png
+            .artifacts/mobile.png
+            .artifacts/dark-ko.png
