@@ -14,6 +14,10 @@ export function ExportView({
   set: (d: DS) => void;
   t: Translate;
 }) {
+  const message = (text: string) =>
+    text.includes("INSUFFICIENT_DISK_SPACE")
+      ? t("Not enough disk space. Delete old exports or reduce the row count.")
+      : text;
   const o = ds.export,
     edit = (k: string, v: any) => set({ ...ds, export: { ...o, [k]: v } });
   const [id, identify] = useState(sessionStorage.getItem(jobKey) || ""),
@@ -140,7 +144,7 @@ export function ExportView({
           <Play size={15} />
           {t("Generate file")}
         </button>
-        {err && <p role="alert">{err}</p>}
+        {err && <p role="alert">{message(err)}</p>}
         {job && (
           <div className="job">
             <b>
@@ -154,7 +158,7 @@ export function ExportView({
               {t("rows")} · {job.elapsed.toFixed(2)} s ·{" "}
               {Math.round(job.rate).toLocaleString()} {t("rows/s")}
             </p>
-            {job.error && <p role="alert">{job.error}</p>}
+            {job.error && <p role="alert">{message(job.error)}</p>}
             {running ? (
               <button
                 onClick={() =>

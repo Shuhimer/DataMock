@@ -1,3 +1,5 @@
+from . import capacity
+from starlette.concurrency import run_in_threadpool
 import asyncio
 from contextlib import AsyncExitStack, asynccontextmanager, suppress
 from fastapi import APIRouter, FastAPI, HTTPException, Query, Request, Depends
@@ -52,8 +54,14 @@ async def lifespan(app):
 api = APIRouter(prefix="/api/v1")
 
 
-def health():
-    return {"status": "ok"}
+def health(request: Request):
+    state = request.app.state
+    return {
+        "status": "ok",
+        "free_bytes": capacity.free_bytes(state.jobs.files)
+        if state.identity is None
+        else None,
+    }
 
 
 @api.get("/types")
@@ -111,10 +119,15 @@ async def start(
     await check_selection(request, user, selected_user)
     try:
         return {
-            "id": request.app.state.jobs.start(
-                ds, owner=user.id, selected_user=selected_user
+            "id": await run_in_threadpool(
+                request.app.state.jobs.start,
+                ds,
+                owner=user.id,
+                selected_user=selected_user,
             )
         }
+    except capacity.CapacityError as exc:
+        raise HTTPException(507, str(exc))
     except RuntimeError as exc:
         raise HTTPException(429, str(exc))
     except ValueError as exc:

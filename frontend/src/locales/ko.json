@@ -1,4 +1,5 @@
 {
+  "Not enough disk space. Delete old exports or reduce the row count.": "디스크 공간이 부족합니다. 이전 파일을 삭제하거나 행 수를 줄이세요.",
   "String": "문자열",
   "Integer": "정수",
   "Float": "실수",

@@ -1,4 +1,5 @@
 {
+  "Not enough disk space. Delete old exports or reduce the row count.": "ディスクの空き容量が不足しています。以前のファイルを削除するか、行数を減らしてください。",
   "String": "文字列",
   "Integer": "整数",
   "Float": "浮動小数点数",

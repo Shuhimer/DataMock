@@ -1,3 +1,5 @@
+import errno
+from . import capacity
 import logging
 import re
 from .records import Record, persist
@@ -105,9 +107,12 @@ class Jobs:
                 >= MAX_JOBS
             ):
                 raise RuntimeError("Generation slots are busy")
+            reserved = capacity.estimate(ds)
+            capacity.check(self.files, self.items.values(), reserved)
             key = uuid.uuid4().hex
             job = dict(
                 id=key,
+                reserved=reserved,
                 version=1,
                 mode=self.mode,
                 size=0,
@@ -125,7 +130,12 @@ class Jobs:
                 path=self.files / (key + ".ready"),
                 filename=ds.export.filename + "." + EXT[ds.export.format],
             )
-            persist(job)
+            try:
+                persist(job)
+            except OSError as exc:
+                if exc.errno == errno.ENOSPC:
+                    raise capacity.CapacityError() from exc
+                raise
             self.items[key] = job
             try:
                 self.pool.submit(self.run, job, ds)
@@ -160,7 +170,9 @@ class Jobs:
                     status="Cancelled"
                     if isinstance(exc, InterruptedError)
                     else "Failed",
-                    error=str(exc),
+                    error=capacity.CODE
+                    if getattr(exc, "errno", None) == errno.ENOSPC
+                    else str(exc),
                     end=time.time(),
                 )
 
