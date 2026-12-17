@@ -69,7 +69,7 @@ API 문서는 `/docs`, OpenAPI 명세는 `/openapi.json`, 스키마 계약은 `/
 | `harness/`, `scripts/` | 개발 도구, 픽스처, 벤치마크 |
 | `docs/`, `.github/workflows/` | 사용·개발 문서, 측정 결과, CI |
 
-[사용 가이드](docs/ko/user-guide.md) · [아키텍처](docs/ko/architecture.md) · [개발 가이드](docs/ko/development.md) · [성능 측정](docs/ko/benchmark.md)
+[사용 가이드](docs/ko/user-guide.md) · [아키텍처](docs/ko/architecture.md) · [개발 가이드](docs/ko/development.md) · [성능 측정](docs/ko/benchmark.md) · [로드맵](docs/ko/roadmap.md)
 
 ## AI 어시스턴트 및 MCP
 

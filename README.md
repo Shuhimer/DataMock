@@ -124,7 +124,7 @@ Copy `.env.example` to `.env` to configure Compose. Defaults are port 8000 on th
 | `harness/`, `scripts/` | Development commands, fixtures, and benchmarks |
 | `docs/`, `.github/workflows/` | Guides, measurements, and CI |
 
-[User guide](docs/user-guide.md) · [Architecture](docs/architecture.md) · [Development](docs/development.md) · [Benchmarks](docs/benchmark.md)
+[User guide](docs/user-guide.md) · [Architecture](docs/architecture.md) · [Development](docs/development.md) · [Benchmarks](docs/benchmark.md) · [Roadmap](docs/roadmap.md)
 
 ## Private deployments
 
