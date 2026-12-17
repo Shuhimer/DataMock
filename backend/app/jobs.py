@@ -1,16 +1,17 @@
 import errno
-from . import capacity
-import logging
-import re
-from .records import Record, persist
 import hashlib
+import logging
 import os
+import re
 import time
 import uuid
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 from threading import Event, Lock
-from .exporter import write_file, EXT, export_check
+
+from . import capacity
+from .exporter import EXT, export_check, write_file
+from .records import Record, persist
 
 ROOT = Path(__file__).resolve().parents[2]
 FILES = Path(os.getenv("DATAMOCK_ARTIFACTS", ROOT / ".artifacts")) / "jobs"
@@ -31,10 +32,18 @@ class Jobs:
         for path in self.files.iterdir():
             if not re.fullmatch(r"[a-f0-9]{32}", path.stem):
                 continue
-            if path.suffix in (".part", ".tmp") and path.stem not in self.items:
+            if (
+                path.is_file()
+                and path.suffix in (".part", ".tmp")
+                and path.stem not in self.items
+            ):
                 path.unlink(missing_ok=True)
         for path in self.files.glob("*.json"):
-            if not re.fullmatch(r"[a-f0-9]{32}", path.stem) or path.stem in self.items:
+            if (
+                not path.is_file()
+                or not re.fullmatch(r"[a-f0-9]{32}", path.stem)
+                or path.stem in self.items
+            ):
                 continue
             ready = path.with_suffix(".ready")
             try:
@@ -61,7 +70,10 @@ class Jobs:
                     end=now,
                 )
                 ready.unlink(missing_ok=True)
-                persist(j)
+                try:
+                    persist(j)
+                except OSError:
+                    logging.exception("Unable to persist recovered status")
             self.items[j["id"]] = j
 
     def cleanup(self, startup=False):
@@ -75,6 +87,7 @@ class Jobs:
             for p in self.files.glob("*.ready"):
                 if (
                     re.fullmatch(r"[a-f0-9]{32}", p.stem)
+                    and p.is_file()
                     and p.stem not in self.items
                     and now - p.lstat().st_mtime > TTL
                 ):
@@ -97,6 +110,7 @@ class Jobs:
             if request_id
             else None
         )
+        reserved = capacity.estimate(ds)
         with self.lock:
             if request_id:
                 for job in self.items.values():
@@ -111,7 +125,6 @@ class Jobs:
                 >= MAX_JOBS
             ):
                 raise RuntimeError("Generation slots are busy")
-            reserved = capacity.estimate(ds)
             capacity.check(self.files, self.items.values(), reserved)
             key = uuid.uuid4().hex
             job = dict(

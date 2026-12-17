@@ -3,6 +3,21 @@
 import json
 import logging
 import shutil
+from functools import lru_cache
+
+from faker import Faker
+
+from .catalog import PROVIDERS
+
+
+@lru_cache(maxsize=64)
+def provider_width(locale, kind):
+    # Admission sampling must never touch a generation stream.
+    fake = Faker(locale)
+    fake.seed_instance(42)
+    method = getattr(fake, PROVIDERS[kind])
+    return max(len(method().encode()) for _ in range(16))
+
 
 MARGIN = 16 * 1024**2
 CODE = "INSUFFICIENT_DISK_SPACE"
@@ -42,6 +57,16 @@ def estimate(ds):
             "Address": 128,
             "String": c.length if c.rule == "Random" else 48,
         }.get(c.type, 48)
+        if c.rule == "Faker Provider" and c.type in (
+            "Name",
+            "City",
+            "Company",
+            "Address",
+            "Job Title",
+            "Paragraph",
+            "Sentence",
+        ):
+            width = max(width, provider_width(ds.locale, c.type))
         if c.rule == "Constant":
             width = len(json.dumps(p["value"], ensure_ascii=False).encode())
         elif "values" in p:
@@ -54,6 +79,9 @@ def estimate(ds):
             )
         elif c.rule == "Pattern":
             width = len(p["pattern"].encode())
+        if c.type in ("Date", "Datetime") and fmt != "Parquet":
+            pattern = o.date_format if c.type == "Date" else o.datetime_format
+            width = max(width, len(pattern.encode()))
         if fmt == "Parquet":
             row += {
                 "Integer": 8,

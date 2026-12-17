@@ -2,16 +2,16 @@
 
 import argparse
 import hashlib
-import os
-import statistics
-import uuid
-from importlib.metadata import version
-from datetime import date
 import json
+import os
 import resource
+import statistics
 import subprocess
 import sys
 import time
+import uuid
+from datetime import date
+from importlib.metadata import version
 from pathlib import Path
 from threading import Event, Thread
 
@@ -20,12 +20,19 @@ sys.path.insert(0, str(ROOT))
 from backend.app import exporter, operations
 from backend.app.schema import Dataset
 
-
 TEMPLATES = ["Employee", "Customer", "Process Measurement"]
 
 
-def measure(rows, cols, fmt, template, keep):
+RULES = {
+    "Name": ("Name", "Faker Provider"),
+    "Pattern": ("String", "Pattern"),
+    "String": ("String", "Random"),
+}
+
+
+def measure(rows, cols, fmt, template, keep, rule, text_engine):
     import csv
+
     import pyarrow.parquet as pq
 
     folder = ROOT / ".artifacts" / "benchmark"
@@ -43,6 +50,17 @@ def measure(rows, cols, fmt, template, keep):
         spec["export"]["format"] = fmt
         ds = Dataset.model_validate(dict(spec, rows=rows, seed=42))
         cols = len(ds.columns)
+    if rule:
+        kind, generator = RULES[rule]
+        ds = Dataset(
+            name=rule,
+            rows=rows,
+            columns=[dict(name="field", type=kind, rule=generator)],
+            export={"format": fmt},
+        )
+        cols = 1
+    if text_engine:
+        ds.text_engine = text_engine
     path = folder / f"{uuid.uuid4().hex}.{exporter.EXT[fmt]}"
     original = exporter.pages
     generation = 0.0
@@ -121,7 +139,8 @@ def measure(rows, cols, fmt, template, keep):
     latency = (time.perf_counter() - start) * 1000
     result = dict(
         run=path.stem,
-        template=template or "Numeric",
+        template=template or rule or "Numeric",
+        text_engine=ds.text_engine,
         locale=ds.locale,
         seed=ds.seed,
         rules=[c.rule for c in ds.columns],
@@ -158,13 +177,16 @@ if __name__ == "__main__":
     parser.add_argument("--rows", type=int)
     parser.add_argument("--columns", type=int, default=20)
     parser.add_argument("--format", choices=["CSV", "Parquet"])
-    parser.add_argument("--template", choices=TEMPLATES)
+    mode = parser.add_mutually_exclusive_group()
+    mode.add_argument("--template", choices=TEMPLATES)
+    mode.add_argument("--rule", choices=RULES)
+    parser.add_argument("--text-engine", choices=["classic-v1", "vector-v2"])
     parser.add_argument("--repeat", type=int)
     parser.add_argument("--keep", action="store_true")
     parser.add_argument("--worker", action="store_true", help=argparse.SUPPRESS)
     a = parser.parse_args()
     if a.worker:
-        measure(a.rows, a.columns, a.format, a.template, a.keep)
+        measure(a.rows, a.columns, a.format, a.template, a.keep, a.rule, a.text_engine)
         sys.exit()
     if a.repeat is not None and a.repeat < 1:
         parser.error("repeat must be positive")
@@ -172,7 +194,7 @@ if __name__ == "__main__":
     if a.all:
         cases += [(1000000, 20, None), (10000000, 20, None)]
         cases += [(100000, 20, t) for t in TEMPLATES]
-    if a.template or a.rows:
+    if a.template or a.rows or a.rule:
         cases = [(a.rows or 100000, a.columns, a.template)]
     for rows, cols, template in cases:
         formats = (
@@ -194,6 +216,10 @@ if __name__ == "__main__":
             ]
             if template:
                 cmd.extend(["--template", template])
+            if a.rule:
+                cmd.extend(["--rule", a.rule])
+            if a.text_engine:
+                cmd.extend(["--text-engine", a.text_engine])
             if a.keep:
                 cmd.append("--keep")
             repeat = a.repeat or (3 if template else 1)
@@ -207,7 +233,7 @@ if __name__ == "__main__":
             print(
                 json.dumps(
                     dict(
-                        template=template or "Numeric",
+                        template=template or a.rule or "Numeric",
                         rows=rows,
                         format=fmt,
                         median=statistics.median(rates),

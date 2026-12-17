@@ -1,28 +1,30 @@
-from . import capacity
-from starlette.concurrency import run_in_threadpool
 import asyncio
-from contextlib import AsyncExitStack, asynccontextmanager, suppress
-from fastapi import APIRouter, FastAPI, HTTPException, Query, Request, Depends
-from fastapi.responses import StreamingResponse
-from starlette.background import BackgroundTask
-from urllib.parse import quote
 import os
+from contextlib import AsyncExitStack, asynccontextmanager, suppress
+from urllib.parse import quote
+
+from fastapi import APIRouter, Depends, FastAPI, HTTPException, Query, Request
+from fastapi.responses import StreamingResponse
 from fastapi.staticfiles import StaticFiles
+from starlette.background import BackgroundTask
+from starlette.concurrency import run_in_threadpool
 from starlette.routing import Route
-from . import operations
+
+from . import capacity, operations
 from .assistant import router as assistant_router
-from .mcp_server import create_server, MCPTransport, token_valid
-from .schema import Dataset
-from .jobs import ROOT, Jobs, jobs as default_jobs
 from .deployment import (
     Directory,
     Identity,
-    WorkspaceStore,
     Person,
+    WorkspaceStore,
     actor,
     check_selection,
-    router as deployment_router,
 )
+from .deployment import router as deployment_router
+from .jobs import ROOT, Jobs
+from .jobs import jobs as default_jobs
+from .mcp_server import MCPTransport, create_server, token_valid
+from .schema import Dataset
 
 
 @asynccontextmanager

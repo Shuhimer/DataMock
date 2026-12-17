@@ -49,7 +49,6 @@ def main():
         choices=["bootstrap", "doctor", "serve", "check", "smoke", "benchmark"],
     )
     parser.add_argument("target", nargs="?", choices=["backend", "frontend", "full"])
-    parser.add_argument("--all", action="store_true")
     if sys.argv[1:2] == ["benchmark"]:
         run(PY, ROOT / "scripts/benchmark.py", *sys.argv[2:])
         return

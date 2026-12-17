@@ -1,7 +1,8 @@
 """Vector v2 draws independent name components from localized Faker dictionaries."""
 
-from functools import lru_cache
 import string
+from functools import lru_cache
+
 import numpy as np
 from faker import Faker
 

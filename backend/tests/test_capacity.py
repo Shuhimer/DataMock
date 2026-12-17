@@ -40,3 +40,26 @@ def test_external_writer(tmp_path, monkeypatch):
     with pytest.raises(RuntimeError):
         manager.start(data())
     assert list(manager.items) == [key]
+
+
+@pytest.mark.parametrize(
+    "fmt", ["CSV", "TSV", "JSON", "JSON Lines", "Parquet", "Excel XLSX"]
+)
+def test_estimate_on_disk(tmp_path, fmt):
+    from backend.app import operations, exporter
+    from backend.app.schema import Dataset
+
+    ds = Dataset.model_validate(operations.template("Employee"))
+    ds.export.format = fmt
+    ds.rows = 4096
+    path = tmp_path / "result"
+    peak = 0
+
+    def measure(_):
+        nonlocal peak
+        peak = max(peak, sum(p.stat().st_size for p in tmp_path.iterdir()))
+
+    limit = capacity.estimate(ds)
+    exporter.write_file(ds, path, measure)
+    measure(None)
+    assert 0 < peak <= limit
