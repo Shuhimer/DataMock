@@ -24,7 +24,10 @@ def find_chromium():
     base = os.getenv("PLAYWRIGHT_BROWSERS_PATH")
     if base and base != "0":
         found = []
-        for pattern in ("chromium-*/chrome-linux*/chrome", "chromium-*/chrome-win*/chrome.exe"):
+        for pattern in (
+            "chromium-*/chrome-linux*/chrome",
+            "chromium-*/chrome-win*/chrome.exe",
+        ):
             for exe in Path(base).glob(pattern):
                 rev = exe.relative_to(base).parts[0].split("-")[-1]
                 if rev.isdigit() and os.access(exe, os.X_OK):
@@ -47,6 +50,9 @@ def main():
     )
     parser.add_argument("target", nargs="?", choices=["backend", "frontend", "full"])
     parser.add_argument("--all", action="store_true")
+    if sys.argv[1:2] == ["benchmark"]:
+        run(PY, ROOT / "scripts/benchmark.py", *sys.argv[2:])
+        return
     a = parser.parse_args()
     ART.mkdir(exist_ok=True)
     if a.action == "bootstrap":
@@ -100,8 +106,6 @@ def main():
             run(npm, "test", cwd=FRONT, env=env)
     elif a.action == "smoke":
         run(PY, ROOT / "scripts/smoke.py")
-    else:
-        run(PY, ROOT / "scripts/benchmark.py", *(["--all"] if a.all else []))
 
 
 if __name__ == "__main__":

@@ -1,6 +1,12 @@
 """Run each size in a fresh process so peak RSS is comparable."""
 
 import argparse
+import hashlib
+import os
+import statistics
+import uuid
+from importlib.metadata import version
+from datetime import date
 import json
 import resource
 import subprocess
@@ -11,11 +17,14 @@ from threading import Event, Thread
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
-from backend.app import exporter
+from backend.app import exporter, operations
 from backend.app.schema import Dataset
 
 
-def measure(rows, cols, fmt):
+TEMPLATES = ["Employee", "Customer", "Process Measurement"]
+
+
+def measure(rows, cols, fmt, template, keep):
     import csv
     import pyarrow.parquet as pq
 
@@ -29,7 +38,12 @@ def measure(rows, cols, fmt):
         ],
         export={"format": fmt},
     )
-    path = folder / f"{rows}x{cols}.{exporter.EXT[fmt]}"
+    if template:
+        spec = operations.template(template)
+        spec["export"]["format"] = fmt
+        ds = Dataset.model_validate(dict(spec, rows=rows, seed=42))
+        cols = len(ds.columns)
+    path = folder / f"{uuid.uuid4().hex}.{exporter.EXT[fmt]}"
     original = exporter.pages
     generation = 0.0
 
@@ -50,26 +64,51 @@ def measure(rows, cols, fmt):
     exporter.write_file(ds, path)
     elapsed = time.perf_counter() - start
     peak = resource.getrusage(resource.RUSAGE_SELF).ru_maxrss / 1024
+    exporter.pages = original
+    expected = operations.preview(ds, min(3, rows))["rows"]
+    boundary = [
+        dict(zip(data, row))
+        for data, _ in original(ds, 1025)
+        for row in zip(*data.values())
+    ]
+    assert expected == boundary[: len(expected)]
+    names = [c.name for c in ds.columns]
     if fmt == "Parquet":
-        meta = pq.ParquetFile(path).metadata
-        assert (meta.num_rows, meta.num_columns) == (rows, cols)
-        assert all(
-            b.num_columns == cols
-            for b in pq.ParquetFile(path).iter_batches(batch_size=8192)
-        )
+        with pq.ParquetFile(path) as reader:
+            assert reader.schema_arrow.names == names
+            count = 0
+            for batch in reader.iter_batches(batch_size=8192):
+                if not count:
+                    for actual, ref in zip(
+                        batch.slice(0, len(boundary)).to_pylist(), boundary
+                    ):
+                        assert {
+                            k: v.isoformat() if isinstance(v, date) else v
+                            for k, v in actual.items()
+                        } == ref
+                count += batch.num_rows
     else:
-        with path.open() as f:
-            reader = csv.reader(f)
-            assert len(next(reader)) == cols
-            assert sum(1 for row in reader if len(row) == cols) == rows
-    ready, cancelled = Event(), Event()
-    part = folder / "cancel.part"
+        with path.open(encoding=ds.export.encoding, newline="") as f:
+            reader = csv.reader(f, delimiter=ds.export.delimiter)
+            assert next(reader) == names
+            count = 0
+            for row in reader:
+                assert len(row) == cols
+                if count < len(boundary):
+                    assert row == [
+                        str(exporter.safe_cell(v if v is not None else ds.export.null))
+                        for v in boundary[count].values()
+                    ]
+                count += 1
+    assert count == rows
+    ready, cancelled, observed = Event(), Event(), Event()
+    part = path.with_suffix(".part")
 
     def work():
         try:
             exporter.write_file(ds, part, lambda n: ready.set(), cancelled.is_set)
         except InterruptedError:
-            pass
+            observed.set()
         finally:
             part.unlink(missing_ok=True)
 
@@ -79,7 +118,23 @@ def measure(rows, cols, fmt):
     start = time.perf_counter()
     cancelled.set()
     worker.join()
+    latency = (time.perf_counter() - start) * 1000
     result = dict(
+        run=path.stem,
+        template=template or "Numeric",
+        locale=ds.locale,
+        seed=ds.seed,
+        rules=[c.rule for c in ds.columns],
+        python=sys.version.split()[0],
+        versions={k: version(k) for k in ("faker", "numpy", "pyarrow", "polars")},
+        schema_sha256=hashlib.sha256(ds.model_dump_json().encode()).hexdigest(),
+        commit=subprocess.check_output(
+            ["git", "rev-parse", "HEAD"], cwd=ROOT, text=True
+        ).strip(),
+        cpus=os.cpu_count(),
+        cpu_limit=Path("/sys/fs/cgroup/cpu.max").read_text().strip()
+        if Path("/sys/fs/cgroup/cpu.max").exists()
+        else None,
         rows=rows,
         columns=cols,
         format=fmt,
@@ -89,9 +144,11 @@ def measure(rows, cols, fmt):
         rows_s=round(rows / elapsed),
         peak_rss_mib=round(peak, 1),
         bytes=path.stat().st_size,
-        cancel_ms=round((time.perf_counter() - start) * 1000, 2),
+        cancel_ms=round(latency, 2) if observed.is_set() else None,
     )
-    (folder / f"{rows}x{cols}-{fmt}.json").write_text(json.dumps(result, indent=2))
+    if not keep:
+        path.unlink()
+    path.with_suffix(".json").write_text(json.dumps(result, indent=2))
     print(json.dumps(result), flush=True)
 
 
@@ -100,24 +157,63 @@ if __name__ == "__main__":
     parser.add_argument("--all", action="store_true")
     parser.add_argument("--rows", type=int)
     parser.add_argument("--columns", type=int, default=20)
-    parser.add_argument("--format", choices=["CSV", "Parquet"], default="Parquet")
+    parser.add_argument("--format", choices=["CSV", "Parquet"])
+    parser.add_argument("--template", choices=TEMPLATES)
+    parser.add_argument("--repeat", type=int)
+    parser.add_argument("--keep", action="store_true")
+    parser.add_argument("--worker", action="store_true", help=argparse.SUPPRESS)
     a = parser.parse_args()
-    if a.rows:
-        measure(a.rows, a.columns, a.format)
-    else:
-        for n, c in [(10000, 10), (100000, 20)] + (
-            [(1000000, 20), (10000000, 20)] if a.all else []
-        ):
-            subprocess.run(
-                [
-                    sys.executable,
-                    __file__,
-                    "--rows",
-                    str(n),
-                    "--columns",
-                    str(c),
-                    "--format",
-                    a.format,
-                ],
-                check=True,
+    if a.worker:
+        measure(a.rows, a.columns, a.format, a.template, a.keep)
+        sys.exit()
+    if a.repeat is not None and a.repeat < 1:
+        parser.error("repeat must be positive")
+    cases = [(10000, 10, None), (100000, 20, None)]
+    if a.all:
+        cases += [(1000000, 20, None), (10000000, 20, None)]
+        cases += [(100000, 20, t) for t in TEMPLATES]
+    if a.template or a.rows:
+        cases = [(a.rows or 100000, a.columns, a.template)]
+    for rows, cols, template in cases:
+        formats = (
+            [a.format]
+            if a.format
+            else (["CSV", "Parquet"] if template else ["Parquet"])
+        )
+        for fmt in formats:
+            cmd = [
+                sys.executable,
+                __file__,
+                "--worker",
+                "--rows",
+                str(rows),
+                "--columns",
+                str(cols),
+                "--format",
+                fmt,
+            ]
+            if template:
+                cmd.extend(["--template", template])
+            if a.keep:
+                cmd.append("--keep")
+            repeat = a.repeat or (3 if template else 1)
+            if repeat > 1:
+                subprocess.run(cmd, check=True, stdout=subprocess.DEVNULL)
+            rates = []
+            for _ in range(repeat):
+                result = subprocess.check_output(cmd, text=True)
+                print(result.strip(), flush=True)
+                rates.append(json.loads(result)["rows_s"])
+            print(
+                json.dumps(
+                    dict(
+                        template=template or "Numeric",
+                        rows=rows,
+                        format=fmt,
+                        median=statistics.median(rates),
+                        low=min(rates),
+                        high=max(rates),
+                    )
+                ),
+                flush=True,
             )
