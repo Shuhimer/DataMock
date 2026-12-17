@@ -1,6 +1,6 @@
 # Roadmap
 
-English · [한국어](ko/roadmap.md)
+English · [한국어](ko/roadmap.md) · [Detailed implementation plan](implementation-plan.md)
 
 This roadmap follows a review of the 1.0 code base in December 2026. Items are ordered by impact on users. Each item lists the evidence, the intended change, and how completion is verified. Completed items move to the changelog.
 

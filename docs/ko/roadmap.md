@@ -1,6 +1,6 @@
 # 로드맵
 
-[English](../roadmap.md) · 한국어
+[English](../roadmap.md) · 한국어 · [상세 구현 계획](implementation-plan.md)
 
 2026년 12월 1.0 코드 검토 결과를 바탕으로 사용자 영향이 큰 순서로 정리했습니다. 항목마다 근거, 변경 내용, 완료 확인 방법을 적었습니다. 완료한 항목은 변경 이력(CHANGELOG)으로 옮깁니다. 기준 문서는 [영어판](../roadmap.md)입니다.
 
